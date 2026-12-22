@@ -36,6 +36,27 @@ document.addEventListener('DOMContentLoaded', () => {
     let includeExtras = false;
     let showLibraryFilenames = false;
 
+    const WORD_TIER_GREEN_MAX = 135000;
+    const WORD_TIER_ORANGE_MAX = 270000;
+    const WORD_TIER_CLASSES = ['word-tier-green', 'word-tier-orange', 'word-tier-red'];
+
+    function getWordTier(words) {
+        if (words <= WORD_TIER_GREEN_MAX) {
+            return { className: 'word-tier-green', label: 'Até 135K palavras' };
+        }
+        if (words <= WORD_TIER_ORANGE_MAX) {
+            return { className: 'word-tier-orange', label: 'De 135K a 270K palavras' };
+        }
+        return { className: 'word-tier-red', label: 'Acima de 270K palavras' };
+    }
+
+    function applyWordTierClass(el, words) {
+        el.classList.remove(...WORD_TIER_CLASSES);
+        const tier = getWordTier(words);
+        el.classList.add(tier.className);
+        return tier;
+    }
+
     dropZone.addEventListener('click', () => fileInput.click());
 
     dropZone.addEventListener('dragover', (e) => {
@@ -262,13 +283,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 totalChapters += chapters;
                 const title = r.bookTitle || r.fileName;
                 const showFilename = showLibraryFilenames && r.bookTitle && r.fileName && r.fileName !== r.bookTitle;
+                const tier = getWordTier(words);
                 tr.innerHTML = `
                     <td>
                         <div class="book-cell-title">${escapeHtml(title)}</div>
                         ${showFilename ? `<div class="book-cell-filename">${escapeHtml(r.fileName)}</div>` : ''}
                     </td>
                     <td>${escapeHtml(r.bookAuthor || '')}</td>
-                    <td class="text-right">${words.toLocaleString('pt-BR')}</td>
+                    <td class="text-right word-count-cell ${tier.className}">${words.toLocaleString('pt-BR')}</td>
                     <td class="text-right">${chapters.toLocaleString('pt-BR')}</td>
                     <td class="text-right">${formatReadingTime(Math.ceil(words / wpm))}</td>
                 `;
@@ -277,7 +299,9 @@ document.addEventListener('DOMContentLoaded', () => {
             libraryBody.appendChild(tr);
         });
 
-        document.getElementById('library-total-words').textContent = totalWords.toLocaleString('pt-BR');
+        const libraryTotalWordsEl = document.getElementById('library-total-words');
+        libraryTotalWordsEl.textContent = totalWords.toLocaleString('pt-BR');
+        applyWordTierClass(libraryTotalWordsEl, totalWords);
         document.getElementById('library-total-chapters').textContent = totalChapters.toLocaleString('pt-BR');
         document.getElementById('library-total-time').textContent = formatReadingTime(Math.ceil(totalWords / wpm));
     }
@@ -344,12 +368,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateSummary(results, animate) {
+        const totalWordsEl = document.getElementById('total-words');
+        const badgeEl = document.getElementById('word-tier-badge');
+        const tier = applyWordTierClass(totalWordsEl, results.totalWords);
+        applyWordTierClass(badgeEl, results.totalWords);
+        badgeEl.textContent = tier.label;
+        badgeEl.classList.remove('hidden');
+
         if (animate) {
             animateValue('total-words', 0, results.totalWords, 1000);
             animateValue('total-chapters', 0, results.chapters.length, 1000);
             return;
         }
-        document.getElementById('total-words').textContent = results.totalWords.toLocaleString('pt-BR');
+        totalWordsEl.textContent = results.totalWords.toLocaleString('pt-BR');
         document.getElementById('total-chapters').textContent = results.chapters.length.toLocaleString('pt-BR');
     }
 

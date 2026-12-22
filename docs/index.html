@@ -102,6 +102,7 @@
                     <div class="summary-item">
                         <span class="label">Total de palavras</span>
                         <span class="value" id="total-words">0</span>
+                        <span class="word-tier-badge hidden" id="word-tier-badge"></span>
                     </div>
                     <div class="summary-item">
                         <span class="label">Capítulos</span>
@@ -151,6 +152,34 @@
                 </div>
 
                 <button id="reset-btn" class="btn-secondary">Analisar outro livro</button>
+            </section>
+
+            <section class="limits-section" id="limits-section" aria-label="Limites de pedidos">
+                <h3 class="limits-title">Limites de pedidos</h3>
+                <div class="limits-grid">
+                    <div class="limit-card">
+                        <span class="limit-role">Não apoiador</span>
+                        <p class="limit-text"><strong>2 livros</strong> de até <strong>135K</strong> palavras <strong>ou 1 livro</strong> de até <strong>270K</strong> palavras.</p>
+                    </div>
+                    <div class="limit-card limit-card-supporter">
+                        <span class="limit-role">Apoiador</span>
+                        <p class="limit-text">Cada pedido equivale a até <strong>270K</strong> palavras.</p>
+                    </div>
+                </div>
+                <div class="tier-legend" aria-label="Legenda de cores por quantidade de palavras">
+                    <span class="tier-legend-item">
+                        <span class="tier-dot word-tier-dot-green" aria-hidden="true"></span>
+                        Até 135K palavras
+                    </span>
+                    <span class="tier-legend-item">
+                        <span class="tier-dot word-tier-dot-orange" aria-hidden="true"></span>
+                        135K a 270K palavras
+                    </span>
+                    <span class="tier-legend-item">
+                        <span class="tier-dot word-tier-dot-red" aria-hidden="true"></span>
+                        Acima de 270K palavras
+                    </span>
+                </div>
             </section>
         </main>
 

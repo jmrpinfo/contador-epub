@@ -7,6 +7,7 @@
     --accent-hover: #2dd4bf;
     --border-color: #233f5a;
     --success-color: #4ade80;
+    --warning-color: #fb923c;
     --error-color: #f87171;
     --font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
@@ -421,8 +422,147 @@ h1 {
     color: var(--accent-color);
 }
 
+/* Word count tiers */
+.word-tier-green,
+.summary-item .value.word-tier-green,
+.library-table tfoot td.word-tier-green {
+    color: var(--success-color);
+}
+
+.word-tier-orange,
+.summary-item .value.word-tier-orange,
+.library-table tfoot td.word-tier-orange {
+    color: var(--warning-color);
+}
+
+.word-tier-red,
+.summary-item .value.word-tier-red,
+.library-table tfoot td.word-tier-red {
+    color: var(--error-color);
+}
+
+.library-table .word-count-cell {
+    font-weight: 600;
+}
+
+.word-tier-badge {
+    margin-top: 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+}
+
+.word-tier-badge.word-tier-green {
+    background-color: rgba(74, 222, 128, 0.12);
+    border-color: rgba(74, 222, 128, 0.35);
+}
+
+.word-tier-badge.word-tier-orange {
+    background-color: rgba(251, 146, 60, 0.14);
+    border-color: rgba(251, 146, 60, 0.38);
+}
+
+.word-tier-badge.word-tier-red {
+    background-color: rgba(248, 113, 113, 0.14);
+    border-color: rgba(248, 113, 113, 0.38);
+}
+
+/* Limits section */
+.limits-section {
+    margin-top: 2.5rem;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 1rem;
+    padding: 1.5rem 1.75rem;
+}
+
+.limits-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+.limits-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+}
+
+.limit-card {
+    background-color: rgba(13, 29, 47, 0.55);
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    padding: 1rem 1.15rem;
+}
+
+.limit-card-supporter {
+    border-color: rgba(76, 227, 207, 0.4);
+    background-color: rgba(76, 227, 207, 0.05);
+}
+
+.limit-role {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent-color);
+    margin-bottom: 0.35rem;
+}
+
+.limit-text {
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
+
+.limit-text strong {
+    color: var(--text-primary);
+}
+
+.tier-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1.5rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.tier-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.tier-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.word-tier-dot-green {
+    background-color: var(--success-color);
+}
+
+.word-tier-dot-orange {
+    background-color: var(--warning-color);
+}
+
+.word-tier-dot-red {
+    background-color: var(--error-color);
+}
+
 footer {
-    margin-top: 4rem;
+    margin-top: 2.5rem;
     text-align: center;
     color: var(--text-secondary);
     font-size: 0.875rem;
@@ -457,6 +597,10 @@ footer a:hover {
 
 @media (max-width: 600px) {
     .summary-card {
+        grid-template-columns: 1fr;
+    }
+
+    .limits-grid {
         grid-template-columns: 1fr;
     }
 
