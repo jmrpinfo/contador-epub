@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#0d1d2f"/>
+  <g transform="translate(8, 13)">
+    <path d="M24 6C18 1.5 9.5 1.5 3 4.5v26.5c6.5-3 15-3 21 1.5V6z" fill="#0f3b4d" stroke="#4ce3cf" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M24 6c6-4.5 14.5-4.5 21-1.5v26.5c-6.5-3-15-3-21 1.5V6z" fill="#1e987f" stroke="#4ce3cf" stroke-width="3.5" stroke-linejoin="round"/>
+    <text x="24" y="25" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-weight="800" font-size="22" fill="#f8fafc">M</text>
+  </g>
+</svg>

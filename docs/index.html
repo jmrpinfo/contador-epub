@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contador de Palavras EPUB — M Traduções</title>
+    <meta name="description"
+        content="Contador de palavras em arquivos EPUB rápido, local e seguro da M Traduções. Analise seus livros capítulo por capítulo sem enviar arquivos para nenhum servidor.">
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="jszip.min.js"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="brand-logo">
+                <img src="assets/logo-m-traducoes.png" alt="M Traduções" width="183" height="50">
+            </div>
+            <h1>Quantas palavras tem este EPUB?</h1>
+            <p class="subtitle">Contagem de palavras e tempo de leitura para seus e-books.</p>
+        </header>
+
+        <main>
+            <section class="upload-section" id="upload-section">
+                <div class="drop-zone" id="drop-zone">
+                    <div class="icon-container">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            class="feather feather-book-open">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                        </svg>
+                    </div>
+                    <h2>Arraste e solte seu(s) arquivo(s) EPUB aqui</h2>
+                    <p>ou clique para selecionar do computador</p>
+                    <input type="file" id="file-input" accept=".epub" multiple hidden>
+                </div>
+                <p class="privacy-note">Os arquivos são processados localmente no seu navegador. Nada é enviado para a internet.</p>
+                <p class="example-link">ou <a href="#" id="try-example">teste com um livro de exemplo</a></p>
+            </section>
+
+            <section class="processing-section hidden" id="processing-section">
+                <div class="loader-container">
+                    <div class="spinner"></div>
+                    <p id="status-text">Lendo arquivo...</p>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+            </section>
+
+            <section class="library-section hidden" id="library-section">
+                <button type="button" class="back-link" id="library-back-link">&larr; Escolher outros livros</button>
+                <div class="details-header">
+                    <h3 id="library-title">Livros</h3>
+                    <div class="toggle-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="library-filenames-toggle">
+                            <span class="toggle-text">Mostrar nomes dos arquivos</span>
+                        </label>
+                        <button type="button" class="btn-link csv-btn" id="library-csv-btn">Exportar CSV</button>
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table class="results-table library-table">
+                        <thead>
+                            <tr>
+                                <th>Livro</th>
+                                <th>Autor</th>
+                                <th class="text-right">Palavras</th>
+                                <th class="text-right">Capítulos</th>
+                                <th class="text-right">Tempo de leitura</th>
+                            </tr>
+                        </thead>
+                        <tbody id="library-body"></tbody>
+                        <tfoot>
+                            <tr class="totals-row">
+                                <td><strong>Total</strong></td>
+                                <td></td>
+                                <td class="text-right" id="library-total-words"></td>
+                                <td class="text-right" id="library-total-chapters"></td>
+                                <td class="text-right" id="library-total-time"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <section class="results-section hidden" id="results-section">
+                <button type="button" class="back-link" id="back-link">&larr; Escolher outro livro</button>
+                <div class="book-info" id="book-info">
+                    <h2 class="book-title" id="book-title"></h2>
+                    <p class="book-author" id="book-author"></p>
+                    <p class="book-filename" id="book-filename"></p>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-item">
+                        <span class="label">Total de palavras</span>
+                        <span class="value" id="total-words">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Capítulos</span>
+                        <span class="value" id="total-chapters">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label" id="reading-time-label">Tempo de leitura (250 ppm)</span>
+                        <button class="value value-button" id="reading-time" type="button"
+                            aria-label="Ajustar palavras por minuto">0min</button>
+                        <div class="wpm-control hidden" id="wpm-control">
+                            <label for="wpm-input">PPM</label>
+                            <input type="number" id="wpm-input" min="100" max="1000" step="10" value="250">
+                            <button id="wpm-apply" class="btn-link" type="button">Aplicar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="details-container">
+                    <div class="details-header">
+                        <h3>Detalhamento por capítulo</h3>
+                        <div class="toggle-group">
+                            <label class="toggle-label">
+                                <input type="checkbox" id="running-toggle">
+                                <span class="toggle-text">Totais acumulados</span>
+                            </label>
+                            <label class="toggle-label hidden" id="extras-toggle-wrapper">
+                                <input type="checkbox" id="extras-toggle">
+                                <span class="toggle-text">Incluir itens fora do sumário</span>
+                            </label>
+                            <button type="button" class="btn-link csv-btn" id="detail-csv-btn">Exportar CSV</button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>Capítulo</th>
+                                    <th class="text-right" id="count-header">Palavras</th>
+                                    <th class="text-right">% do total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="results-body">
+                                <!-- Rows will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <button id="reset-btn" class="btn-secondary">Analisar outro livro</button>
+            </section>
+        </main>
+
+        <footer>
+            <p><strong>M Traduções</strong> &middot; Processamento 100% local no navegador. Baseado em <a href="https://github.com/pengowray/word-count-epub" target="_blank" rel="noopener noreferrer">word-count-epub</a> (MIT).</p>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>
