@@ -57,6 +57,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return tier;
     }
 
+    const SUPPORTER_REQUEST_WORD_LIMIT = 270000;
+
+    function getSupporterRequests(words) {
+        if (!Number.isFinite(words) || words <= 0) return 0;
+        return Math.ceil(words / SUPPORTER_REQUEST_WORD_LIMIT);
+    }
+
+    function formatSupporterRequests(count) {
+        return `${count.toLocaleString('pt-BR')} ${count === 1 ? 'pedido' : 'pedidos'}`;
+    }
+
     dropZone.addEventListener('click', () => fileInput.click());
 
     dropZone.addEventListener('dragover', (e) => {
@@ -256,6 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderLibrary() {
         libraryBody.innerHTML = '';
         let totalWords = 0;
+        let totalRequests = 0;
         let totalChapters = 0;
 
         library.forEach((entry, idx) => {
@@ -274,12 +286,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="text-right">&mdash;</td>
                     <td class="text-right">&mdash;</td>
                     <td class="text-right">&mdash;</td>
+                    <td class="text-right">&mdash;</td>
                 `;
             } else {
                 const r = entry.results;
                 const words = r.totalWords;
+                const requests = getSupporterRequests(words);
                 const chapters = r.chapters.length;
                 totalWords += words;
+                totalRequests += requests;
                 totalChapters += chapters;
                 const title = r.bookTitle || r.fileName;
                 const showFilename = showLibraryFilenames && r.bookTitle && r.fileName && r.fileName !== r.bookTitle;
@@ -291,6 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </td>
                     <td>${escapeHtml(r.bookAuthor || '')}</td>
                     <td class="text-right word-count-cell ${tier.className}">${words.toLocaleString('pt-BR')}</td>
+                    <td class="text-right supporter-requests-cell">${formatSupporterRequests(requests)}</td>
                     <td class="text-right">${chapters.toLocaleString('pt-BR')}</td>
                     <td class="text-right">${formatReadingTime(Math.ceil(words / wpm))}</td>
                 `;
@@ -302,6 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const libraryTotalWordsEl = document.getElementById('library-total-words');
         libraryTotalWordsEl.textContent = totalWords.toLocaleString('pt-BR');
         applyWordTierClass(libraryTotalWordsEl, totalWords);
+        document.getElementById('library-total-requests').textContent = formatSupporterRequests(totalRequests);
         document.getElementById('library-total-chapters').textContent = totalChapters.toLocaleString('pt-BR');
         document.getElementById('library-total-time').textContent = formatReadingTime(Math.ceil(totalWords / wpm));
     }
@@ -369,11 +386,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateSummary(results, animate) {
         const totalWordsEl = document.getElementById('total-words');
+        const totalRequestsEl = document.getElementById('total-requests');
         const badgeEl = document.getElementById('word-tier-badge');
         const tier = applyWordTierClass(totalWordsEl, results.totalWords);
+        const requests = getSupporterRequests(results.totalWords);
         applyWordTierClass(badgeEl, results.totalWords);
         badgeEl.textContent = tier.label;
         badgeEl.classList.remove('hidden');
+        totalRequestsEl.textContent = requests.toLocaleString('pt-BR');
 
         if (animate) {
             animateValue('total-words', 0, results.totalWords, 1000);
@@ -427,26 +447,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function exportLibraryCSV() {
         if (library.length === 0) return;
-        const rows = [['Arquivo', 'Título', 'Autor', 'Palavras', 'Capítulos', 'Tempo de leitura (min)']];
-        let totalW = 0, totalC = 0;
+        const rows = [['Arquivo', 'Título', 'Autor', 'Palavras', 'Pedidos (Apoiador)', 'Capítulos', 'Tempo de leitura (min)']];
+        let totalW = 0, totalReq = 0, totalC = 0;
         library.forEach(entry => {
             if (entry.error) {
-                rows.push([entry.file.name, '', '', 'ERRO', entry.error.message || '', '']);
+                rows.push([entry.file.name, '', '', 'ERRO', '', entry.error.message || '', '']);
                 return;
             }
             const r = entry.results;
+            const req = getSupporterRequests(r.totalWords);
             totalW += r.totalWords;
+            totalReq += req;
             totalC += r.chapters.length;
             rows.push([
                 r.fileName,
                 r.bookTitle || '',
                 r.bookAuthor || '',
                 r.totalWords,
+                req,
                 r.chapters.length,
                 Math.ceil(r.totalWords / wpm)
             ]);
         });
-        rows.push(['Total', '', '', totalW, totalC, Math.ceil(totalW / wpm)]);
+        rows.push(['Total', '', '', totalW, totalReq, totalC, Math.ceil(totalW / wpm)]);
         downloadCSV('biblioteca-epub.csv', toCSV(rows));
     }
 

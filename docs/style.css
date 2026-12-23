@@ -32,7 +32,7 @@ body {
 
 .app-container {
     width: 100%;
-    max-width: 800px;
+    max-width: 920px;
     margin: 0 auto;
 }
 
@@ -208,7 +208,7 @@ h1 {
 
 .summary-card {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 1.5rem;
     background-color: var(--card-bg);
     padding: 2rem;
@@ -443,6 +443,44 @@ h1 {
 
 .library-table .word-count-cell {
     font-weight: 600;
+}
+
+.library-table th,
+.library-table td {
+    padding: 0.9rem 1.1rem;
+}
+
+.supporter-col-header {
+    line-height: 1.25;
+}
+
+.col-sublabel {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent-color);
+    margin-top: 0.1rem;
+}
+
+.supporter-requests-cell {
+    font-weight: 600;
+    color: var(--accent-color);
+}
+
+.library-table tfoot td.supporter-requests-total {
+    color: var(--accent-color);
+}
+
+.summary-item .value.supporter-requests-value {
+    color: var(--accent-color);
+}
+
+.summary-sublabel {
+    margin-top: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
 }
 
 .word-tier-badge {

@@ -8,7 +8,7 @@
     <meta name="description"
         content="Contador de palavras em arquivos EPUB rápido, local e seguro da M Traduções. Analise seus livros capítulo por capítulo sem enviar arquivos para nenhum servidor.">
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +73,10 @@
                                 <th>Livro</th>
                                 <th>Autor</th>
                                 <th class="text-right">Palavras</th>
+                                <th class="text-right supporter-col-header">
+                                    Pedidos
+                                    <span class="col-sublabel">Apoiador</span>
+                                </th>
                                 <th class="text-right">Capítulos</th>
                                 <th class="text-right">Tempo de leitura</th>
                             </tr>
@@ -83,6 +87,7 @@
                                 <td><strong>Total</strong></td>
                                 <td></td>
                                 <td class="text-right" id="library-total-words"></td>
+                                <td class="text-right supporter-requests-total" id="library-total-requests"></td>
                                 <td class="text-right" id="library-total-chapters"></td>
                                 <td class="text-right" id="library-total-time"></td>
                             </tr>
@@ -103,6 +108,11 @@
                         <span class="label">Total de palavras</span>
                         <span class="value" id="total-words">0</span>
                         <span class="word-tier-badge hidden" id="word-tier-badge"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="label">Pedidos (Apoiador)</span>
+                        <span class="value supporter-requests-value" id="total-requests">0</span>
+                        <span class="summary-sublabel">até 270K / pedido</span>
                     </div>
                     <div class="summary-item">
                         <span class="label">Capítulos</span>
@@ -163,7 +173,7 @@
                     </div>
                     <div class="limit-card limit-card-supporter">
                         <span class="limit-role">Apoiador</span>
-                        <p class="limit-text">Cada pedido equivale a até <strong>270K</strong> palavras.</p>
+                        <p class="limit-text">Cada pedido equivale a até <strong>270K</strong> palavras. Se passar de 270K, cada faixa adicional conta como <strong>+1 pedido</strong>.</p>
                     </div>
                 </div>
                 <div class="tier-legend" aria-label="Legenda de cores por quantidade de palavras">
@@ -187,7 +197,7 @@
             <p><strong>M Traduções</strong> &middot; Processamento 100% local no navegador. Baseado em <a href="https://github.com/pengowray/word-count-epub" target="_blank" rel="noopener noreferrer">word-count-epub</a> (MIT).</p>
         </footer>
     </div>
-    <script src="script.js?v=2"></script>
+    <script src="script.js?v=3"></script>
 </body>
 
 </html>
