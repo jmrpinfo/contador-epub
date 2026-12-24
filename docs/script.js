@@ -642,26 +642,72 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function buildSummaryText(items) {
+        let totalW = 0;
+        let totalReq = 0;
+        const wordsList = [];
+
+        const lines = [
+            '📚 CONFERÊNCIA EPUB — M TRADUÇÕES',
+            '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+            '#  │ Livro',
+            '   │ Palavras        │ Pedidos (Apoiador)',
+            '───┼─────────────────┼───────────────────'
+        ];
+
+        items.forEach((item, index) => {
+            const num = String(index + 1).padStart(2, '0');
+            const tier = getWordTier(item.totalWords);
+            const req = getSupporterRequests(item.totalWords);
+            totalW += item.totalWords;
+            totalReq += req;
+            wordsList.push(item.totalWords);
+
+            const wordsCol = `${item.totalWords.toLocaleString('pt-BR')} pal.`.padEnd(15, ' ');
+            const reqCol = `🎫 ${formatSupporterRequests(req)}`;
+            lines.push(`${num} │ ${tier.dot} ${item.title}`);
+            lines.push(`   │ ${wordsCol} │ ${reqCol}`);
+        });
+
+        const showNonSupporter = items.length <= 2 && totalReq <= 2;
+        const reqLabelUpper = `${totalReq.toLocaleString('pt-BR')} ${totalReq === 1 ? 'PEDIDO' : 'PEDIDOS'}`;
+
+        lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        lines.push('📊 RESUMO FINAL');
+        lines.push(`📚 Livros: ${items.length} ${items.length === 1 ? 'livro' : 'livros'}`);
+        lines.push(`📝 Total de palavras: ${totalW.toLocaleString('pt-BR')}`);
+        lines.push('');
+        lines.push(`🔥 🎫 TOTAL DE PEDIDOS USADOS: ${reqLabelUpper} (Apoiador)`);
+
+        if (showNonSupporter) {
+            const ns = evaluateNonSupporter(wordsList);
+            if (ns.val === 'Só Apoiador') {
+                lines.push('👤 Perfil: ⭐ EXCLUSIVO PARA APOIADOR (livro acima de 270K)');
+            } else if (ns.val === 'Excede') {
+                lines.push(`👤 Não Apoiador: ⚠️ EXCEDE A COTA (${ns.sub}) · ⭐ Liberado para Apoiador`);
+            } else {
+                lines.push(`👤 Não Apoiador: ✅ ${ns.val} — ${ns.sub}`);
+                lines.push('👤 Apoiador: ⭐ Liberado (até 270K por pedido)');
+            }
+        } else {
+            lines.push('👤 Perfil: ⭐ EXCLUSIVO PARA APOIADOR');
+        }
+        lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+
+        return lines.join('\n');
+    }
+
     function copyLibrarySummary() {
         const selected = library.filter(e => e.results && e.selected !== false);
         if (selected.length === 0) {
             showToast('Nenhum livro selecionado para copiar');
             return;
         }
-        const lines = ['📚 Conferência EPUB — M Traduções'];
-        let totalW = 0;
-        let totalReq = 0;
-        selected.forEach(entry => {
-            const r = entry.results;
-            const title = r.bookTitle || r.fileName;
-            const tier = getWordTier(r.totalWords);
-            const req = getSupporterRequests(r.totalWords);
-            totalW += r.totalWords;
-            totalReq += req;
-            lines.push(`${tier.dot} ${title} — ${r.totalWords.toLocaleString('pt-BR')} palavras (${formatSupporterRequests(req)})`);
-        });
-        lines.push(`Total: ${selected.length} ${selected.length === 1 ? 'livro' : 'livros'} · ${totalW.toLocaleString('pt-BR')} palavras · ${formatSupporterRequests(totalReq)} (Apoiador)`);
-        const text = lines.join('\n');
+        const items = selected.map(entry => ({
+            title: entry.results.bookTitle || entry.results.fileName,
+            totalWords: entry.results.totalWords
+        }));
+        const text = buildSummaryText(items);
         copyTextToClipboard(text);
         showToast('Resumo copiado para colar no grupo!', text);
     }
@@ -669,13 +715,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function copyDetailSummary() {
         if (!currentResults) return;
         const r = currentResults;
-        const title = r.bookTitle || r.fileName || 'Livro';
-        const tier = getWordTier(r.totalWords);
-        const req = getSupporterRequests(r.totalWords);
-        const text = [
-            '📚 Conferência EPUB — M Traduções',
-            `${tier.dot} ${title} — ${r.totalWords.toLocaleString('pt-BR')} palavras (${formatSupporterRequests(req)} · Apoiador)`
-        ].join('\n');
+        const text = buildSummaryText([{
+            title: r.bookTitle || r.fileName || 'Livro',
+            totalWords: r.totalWords
+        }]);
         copyTextToClipboard(text);
         showToast('Resumo copiado para colar no grupo!', text);
     }
