@@ -663,9 +663,10 @@ document.addEventListener('DOMContentLoaded', () => {
             totalReq += req;
             wordsList.push(item.totalWords);
 
+            const authorPart = item.author ? ` — ${item.author}` : '';
             const wordsCol = `${item.totalWords.toLocaleString('pt-BR')} pal.`.padEnd(15, ' ');
             const reqCol = `🎫 ${formatSupporterRequests(req)}`;
-            lines.push(`${num} │ ${tier.dot} ${item.title}`);
+            lines.push(`${num} │ ${tier.dot} ${item.title}${authorPart}`);
             lines.push(`   │ ${wordsCol} │ ${reqCol}`);
         });
 
@@ -705,6 +706,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const items = selected.map(entry => ({
             title: entry.results.bookTitle || entry.results.fileName,
+            author: entry.results.bookAuthor || '',
             totalWords: entry.results.totalWords
         }));
         const text = buildSummaryText(items);
@@ -717,6 +719,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const r = currentResults;
         const text = buildSummaryText([{
             title: r.bookTitle || r.fileName || 'Livro',
+            author: r.bookAuthor || '',
             totalWords: r.totalWords
         }]);
         copyTextToClipboard(text);
@@ -1005,6 +1008,49 @@ class EPubParser {
         return doc.querySelector('rootfile').getAttribute('full-path');
     }
 
+    normalizeSingleAuthor(name) {
+        const cleaned = String(name || '').trim().replace(/\s+/g, ' ');
+        if (!cleaned || !cleaned.includes(',')) return cleaned;
+
+        const parts = cleaned.split(',').map(p => p.trim()).filter(Boolean);
+        if (parts.length < 2) return cleaned;
+
+        const suffixRe = /^(jr\.?|sr\.?|ii|iii|iv|v|ph\.?\s*d\.?|m\.?\s*d\.?)$/i;
+
+        // Ex: "King, Martin Luther, Jr." -> "Martin Luther King, Jr."
+        if (parts.length === 3 && suffixRe.test(parts[2])) {
+            return `${parts[1]} ${parts[0]}, ${parts[2]}`;
+        }
+
+        if (parts.length !== 2) return cleaned;
+
+        const [left, right] = parts;
+        // Ex: "Martin Luther King, Jr." -> keep as-is
+        if (suffixRe.test(right)) return cleaned;
+
+        // Distinguish inverted "Surname, First Name(s)" from "Author One, Author Two"
+        const leftWords = left.split(/\s+/);
+        const particleRe = /^(da|das|de|del|della|di|do|dos|du|el|la|le|lo|mac|mc|o'|san|santa|st\.?|van|von)$/i;
+        const looksLikeSurname = leftWords.length === 1
+            || (leftWords.length <= 3 && particleRe.test(leftWords[0]));
+
+        return looksLikeSurname ? `${right} ${left}` : cleaned;
+    }
+
+    normalizeAuthorName(raw) {
+        if (!raw) return null;
+        const text = String(raw).trim();
+        if (!text) return null;
+
+        if (text.includes(';')) {
+            return text.split(';').map(s => this.normalizeSingleAuthor(s)).filter(Boolean).join(', ');
+        }
+        if (/\s+&\s+/.test(text)) {
+            return text.split(/\s+&\s+/).map(s => this.normalizeSingleAuthor(s)).filter(Boolean).join(' & ');
+        }
+        return this.normalizeSingleAuthor(text);
+    }
+
     parseMetadata(opfDoc) {
         const meta = {};
         // Try namespace-aware lookup first, fall back to getElementsByTagName
@@ -1013,16 +1059,21 @@ class EPubParser {
             return els.length > 0 ? els[0].textContent.trim() : null;
         };
         meta.title = getTag('title');
-        meta.author = getTag('creator');
         // Fallback: non-namespaced search (some EPUBs use plain tags)
         if (!meta.title) {
             const t = opfDoc.getElementsByTagName('dc:title')[0];
             if (t) meta.title = t.textContent.trim();
         }
-        if (!meta.author) {
-            const a = opfDoc.getElementsByTagName('dc:creator')[0];
-            if (a) meta.author = a.textContent.trim();
+
+        let creatorEls = Array.from(opfDoc.getElementsByTagNameNS('http://purl.org/dc/elements/1.1/', 'creator'));
+        if (creatorEls.length === 0) {
+            creatorEls = Array.from(opfDoc.getElementsByTagName('dc:creator'));
         }
+        const authors = creatorEls
+            .map(el => this.normalizeAuthorName(el.textContent.trim()))
+            .filter(Boolean);
+        meta.author = authors.length > 0 ? authors.join(', ') : null;
+
         return meta;
     }
 
