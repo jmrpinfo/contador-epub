@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const dropZone = document.getElementById('drop-zone');
     const fileInput = document.getElementById('file-input');
+    const addMoreInput = document.getElementById('add-more-input');
     const uploadSection = document.getElementById('upload-section');
     const processingSection = document.getElementById('processing-section');
     const resultsSection = document.getElementById('results-section');
@@ -8,8 +9,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const libraryBody = document.getElementById('library-body');
     const libraryBackLink = document.getElementById('library-back-link');
     const libraryCsvBtn = document.getElementById('library-csv-btn');
+    const libraryAddBtn = document.getElementById('library-add-btn');
+    const libraryCopyBtn = document.getElementById('library-copy-btn');
+    const librarySelectAll = document.getElementById('library-select-all');
     const libraryFilenamesToggle = document.getElementById('library-filenames-toggle');
     const detailCsvBtn = document.getElementById('detail-csv-btn');
+    const detailAddBtn = document.getElementById('detail-add-btn');
+    const detailCopyBtn = document.getElementById('detail-copy-btn');
     const progressBar = document.getElementById('progress-bar');
     const statusText = document.getElementById('status-text');
     const resultsBody = document.getElementById('results-body');
@@ -24,8 +30,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const wpmControl = document.getElementById('wpm-control');
     const wpmInput = document.getElementById('wpm-input');
     const wpmApply = document.getElementById('wpm-apply');
+    const toastEl = document.getElementById('toast');
+    const toastTitleEl = document.getElementById('toast-title');
+    const toastBodyEl = document.getElementById('toast-body');
 
-    // library: [{ file, results?, error? }, ...] — populated by handleFiles,
+    // library: [{ file, results?, error?, selected: true }, ...] — populated by handleFiles,
     // survives library ⇄ detail navigation so back-button restores the table.
     let library = [];
     let baseResults = null;
@@ -35,19 +44,41 @@ document.addEventListener('DOMContentLoaded', () => {
     let showRunningTotals = false;
     let includeExtras = false;
     let showLibraryFilenames = false;
+    let toastTimer = null;
 
     const WORD_TIER_GREEN_MAX = 135000;
     const WORD_TIER_ORANGE_MAX = 270000;
+    const SUPPORTER_REQUEST_WORD_LIMIT = 270000;
+    const WORDS_PER_PAGE = 275;
     const WORD_TIER_CLASSES = ['word-tier-green', 'word-tier-orange', 'word-tier-red'];
+    const BORDER_TIER_CLASSES = ['border-tier-green', 'border-tier-orange', 'border-tier-red'];
 
     function getWordTier(words) {
         if (words <= WORD_TIER_GREEN_MAX) {
-            return { className: 'word-tier-green', label: 'Até 135K palavras' };
+            return {
+                className: 'word-tier-green',
+                borderClass: 'border-tier-green',
+                shortLabel: 'Até 135K',
+                label: 'Até 135K palavras',
+                dot: '🟢'
+            };
         }
         if (words <= WORD_TIER_ORANGE_MAX) {
-            return { className: 'word-tier-orange', label: 'De 135K a 270K palavras' };
+            return {
+                className: 'word-tier-orange',
+                borderClass: 'border-tier-orange',
+                shortLabel: '135K a 270K',
+                label: 'De 135K a 270K palavras',
+                dot: '🟠'
+            };
         }
-        return { className: 'word-tier-red', label: 'Acima de 270K palavras' };
+        return {
+            className: 'word-tier-red',
+            borderClass: 'border-tier-red',
+            shortLabel: 'Acima de 270K',
+            label: 'Acima de 270K palavras',
+            dot: '🔴'
+        };
     }
 
     function applyWordTierClass(el, words) {
@@ -57,7 +88,15 @@ document.addEventListener('DOMContentLoaded', () => {
         return tier;
     }
 
-    const SUPPORTER_REQUEST_WORD_LIMIT = 270000;
+    function setTierClass(el, className) {
+        el.classList.remove(...WORD_TIER_CLASSES);
+        if (className) el.classList.add(className);
+    }
+
+    function setBorderTierClass(el, borderClass) {
+        el.classList.remove(...BORDER_TIER_CLASSES);
+        if (borderClass) el.classList.add(borderClass);
+    }
 
     function getSupporterRequests(words) {
         if (!Number.isFinite(words) || words <= 0) return 0;
@@ -66,6 +105,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function formatSupporterRequests(count) {
         return `${count.toLocaleString('pt-BR')} ${count === 1 ? 'pedido' : 'pedidos'}`;
+    }
+
+    function estimatePages(words) {
+        if (!Number.isFinite(words) || words <= 0) return 0;
+        return Math.max(1, Math.round(words / WORDS_PER_PAGE));
+    }
+
+    function evaluateNonSupporter(wordList) {
+        const greens = wordList.filter(w => w <= WORD_TIER_GREEN_MAX);
+        const oranges = wordList.filter(w => w > WORD_TIER_GREEN_MAX && w <= WORD_TIER_ORANGE_MAX);
+        const reds = wordList.filter(w => w > WORD_TIER_ORANGE_MAX);
+
+        if (wordList.length === 0) {
+            return { val: '0 / 2', sub: 'até 2 verdes ou 1 laranja', colorClass: '', borderClass: '' };
+        }
+        if (reds.length > 0) {
+            return { val: 'Só Apoiador', sub: 'livro acima de 270K', colorClass: 'word-tier-red', borderClass: 'border-tier-red' };
+        }
+        if (oranges.length > 1 || (oranges.length === 1 && greens.length > 0)) {
+            return { val: 'Excede', sub: '1 laranja já ocupa tudo', colorClass: 'word-tier-red', borderClass: 'border-tier-red' };
+        }
+        if (oranges.length === 1) {
+            return { val: '2 / 2', sub: 'Permitido · 1 laranja (cota cheia)', colorClass: 'word-tier-orange', borderClass: 'border-tier-orange' };
+        }
+        if (greens.length === 2) {
+            return { val: '2 / 2', sub: 'Permitido · 2 verdes (cota cheia)', colorClass: 'word-tier-green', borderClass: 'border-tier-green' };
+        }
+        return { val: '1 / 2', sub: 'Permitido · cabe +1 verde (≤135K)', colorClass: 'word-tier-green', borderClass: 'border-tier-green' };
+    }
+
+    function showToast(title, body = '') {
+        toastTitleEl.textContent = title;
+        toastBodyEl.textContent = body;
+        toastBodyEl.classList.toggle('hidden', !body);
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 4200);
     }
 
     dropZone.addEventListener('click', () => fileInput.click());
@@ -83,14 +159,34 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         dropZone.classList.remove('drag-over');
         if (e.dataTransfer.files.length > 0) {
-            handleFiles(e.dataTransfer.files);
+            handleFiles(e.dataTransfer.files, false);
         }
     });
 
     fileInput.addEventListener('change', (e) => {
         if (e.target.files.length > 0) {
-            handleFiles(e.target.files);
+            handleFiles(e.target.files, false);
         }
+    });
+
+    addMoreInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFiles(e.target.files, true);
+            addMoreInput.value = '';
+        }
+    });
+
+    libraryAddBtn.addEventListener('click', () => addMoreInput.click());
+    detailAddBtn.addEventListener('click', () => addMoreInput.click());
+    libraryCopyBtn.addEventListener('click', copyLibrarySummary);
+    detailCopyBtn.addEventListener('click', copyDetailSummary);
+
+    librarySelectAll.addEventListener('change', () => {
+        const checked = librarySelectAll.checked;
+        library.forEach(entry => {
+            if (entry.results) entry.selected = checked;
+        });
+        renderLibrary();
     });
 
     resetBtn.addEventListener('click', () => history.back());
@@ -190,8 +286,8 @@ document.addEventListener('DOMContentLoaded', () => {
         displayResults(results, animate);
     }
 
-    window.handleFile = (file) => handleFiles([file]);
-    window.handleFiles = handleFiles;
+    window.handleFile = (file) => handleFiles([file], false);
+    window.handleFiles = (files) => handleFiles(files, false);
 
     document.getElementById('try-example').addEventListener('click', async (e) => {
         e.preventDefault();
@@ -200,14 +296,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const blob = await res.blob();
             const file = new File([blob], 'The Bat (1920).epub', { type: 'application/epub+zip' });
-            handleFiles([file]);
+            handleFiles([file], false);
         } catch (err) {
             console.error(err);
             alert('Não foi possível carregar o livro de exemplo.');
         }
     });
 
-    async function handleFiles(fileList) {
+    async function handleFiles(fileList, append = false) {
         const epubs = Array.from(fileList).filter(
             f => f.type === 'application/epub+zip' || f.name.toLowerCase().endsWith('.epub')
         );
@@ -217,26 +313,30 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         uploadSection.classList.add('hidden');
+        resultsSection.classList.add('hidden');
+        librarySection.classList.add('hidden');
         processingSection.classList.remove('hidden');
         statusText.textContent = 'Descompactando arquivo...';
         progressBar.style.width = '0%';
 
-        library = [];
-        const multi = epubs.length > 1;
+        if (!append) {
+            library = [];
+        }
+        const multi = epubs.length > 1 || append;
 
         for (let i = 0; i < epubs.length; i++) {
             const file = epubs[i];
-            const prefix = multi ? `(${i + 1}/${epubs.length}) ` : '';
+            const prefix = epubs.length > 1 ? `(${i + 1}/${epubs.length}) ` : '';
             try {
                 const parser = new EPubParser();
                 await parser.parse(file, (progress, message) => {
-                    const overall = multi
+                    const overall = epubs.length > 1
                         ? ((i + progress / 100) / epubs.length) * 100
                         : progress;
                     progressBar.style.width = `${overall}%`;
                     statusText.textContent = prefix + message;
                 });
-                library.push({ file, results: parser.results });
+                library.push({ file, results: parser.results, selected: true });
             } catch (err) {
                 console.error(err);
                 if (!multi) {
@@ -246,7 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     showUploadView();
                     return;
                 }
-                library.push({ file, error: err });
+                library.push({ file, error: err, selected: false });
             }
         }
 
@@ -261,6 +361,11 @@ document.addEventListener('DOMContentLoaded', () => {
             cameFromLibrary = false;
             showLibraryView();
             history.pushState({ view: 'library' }, '');
+            if (append) {
+                showToast(
+                    `${epubs.length === 1 ? '1 livro adicionado' : `${epubs.length} livros adicionados`} à lista`
+                );
+            }
         }
     }
 
@@ -269,6 +374,8 @@ document.addEventListener('DOMContentLoaded', () => {
         let totalWords = 0;
         let totalRequests = 0;
         let totalChapters = 0;
+        const validEntries = library.filter(e => e.results);
+        const selectedEntries = validEntries.filter(e => e.selected !== false);
 
         library.forEach((entry, idx) => {
             const tr = document.createElement('tr');
@@ -278,6 +385,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? 'Protegido por DRM'
                     : (entry.error.message || 'Falha ao analisar');
                 tr.innerHTML = `
+                    <td class="col-checkbox"></td>
                     <td>
                         <div class="book-cell-title">${escapeHtml(entry.file.name)}</div>
                         <div class="book-cell-filename">${escapeHtml(msg)}</div>
@@ -285,42 +393,114 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td></td>
                     <td class="text-right">&mdash;</td>
                     <td class="text-right">&mdash;</td>
-                    <td class="text-right">&mdash;</td>
-                    <td class="text-right">&mdash;</td>
+                    <td class="text-right col-hide-sm">&mdash;</td>
+                    <td class="text-right col-hide-md">&mdash;</td>
                 `;
             } else {
                 const r = entry.results;
+                const isSelected = entry.selected !== false;
                 const words = r.totalWords;
                 const requests = getSupporterRequests(words);
                 const chapters = r.chapters.length;
-                totalWords += words;
-                totalRequests += requests;
-                totalChapters += chapters;
+                if (isSelected) {
+                    totalWords += words;
+                    totalRequests += requests;
+                    totalChapters += chapters;
+                } else {
+                    tr.classList.add('row-unselected');
+                }
                 const title = r.bookTitle || r.fileName;
                 const showFilename = showLibraryFilenames && r.bookTitle && r.fileName && r.fileName !== r.bookTitle;
                 const tier = getWordTier(words);
+                const extraOver = requests > 1 ? words - (requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT : 0;
+                const reqSub = requests > 1
+                    ? `<span class="cell-subtext">+${extraOver.toLocaleString('pt-BR')} acima de ${((requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')}</span>`
+                    : '';
+
                 tr.innerHTML = `
+                    <td class="col-checkbox" data-cb-cell="1">
+                        <input type="checkbox" class="book-select-cb" ${isSelected ? 'checked' : ''} aria-label="Selecionar ${escapeHtml(title)}">
+                    </td>
                     <td>
                         <div class="book-cell-title">${escapeHtml(title)}</div>
                         ${showFilename ? `<div class="book-cell-filename">${escapeHtml(r.fileName)}</div>` : ''}
                     </td>
                     <td>${escapeHtml(r.bookAuthor || '')}</td>
-                    <td class="text-right word-count-cell ${tier.className}">${words.toLocaleString('pt-BR')}</td>
-                    <td class="text-right supporter-requests-cell">${formatSupporterRequests(requests)}</td>
-                    <td class="text-right">${chapters.toLocaleString('pt-BR')}</td>
-                    <td class="text-right">${formatReadingTime(Math.ceil(words / wpm))}</td>
+                    <td class="text-right word-count-cell ${tier.className}">
+                        ${words.toLocaleString('pt-BR')}
+                        <span class="cell-subtext">${tier.shortLabel}</span>
+                    </td>
+                    <td class="text-right supporter-requests-cell">
+                        ${formatSupporterRequests(requests)}
+                        ${reqSub}
+                    </td>
+                    <td class="text-right col-hide-sm">${chapters.toLocaleString('pt-BR')}</td>
+                    <td class="text-right col-hide-md">${formatReadingTime(Math.ceil(words / wpm))}</td>
                 `;
-                tr.addEventListener('click', () => openBookFromLibrary(idx));
+
+                const cb = tr.querySelector('.book-select-cb');
+                cb.addEventListener('change', (e) => {
+                    entry.selected = e.target.checked;
+                    renderLibrary();
+                });
+
+                tr.addEventListener('click', (e) => {
+                    if (e.target.closest('[data-cb-cell="1"]')) return;
+                    openBookFromLibrary(idx);
+                });
             }
             libraryBody.appendChild(tr);
         });
 
+        // Header pill & select-all checkbox
+        document.getElementById('library-count-pill').textContent = `${selectedEntries.length}/${validEntries.length}`;
+        librarySelectAll.checked = validEntries.length > 0 && selectedEntries.length === validEntries.length;
+
+        // Footer totals
         const libraryTotalWordsEl = document.getElementById('library-total-words');
         libraryTotalWordsEl.textContent = totalWords.toLocaleString('pt-BR');
-        applyWordTierClass(libraryTotalWordsEl, totalWords);
+        if (selectedEntries.length > 0) {
+            applyWordTierClass(libraryTotalWordsEl, totalWords);
+        } else {
+            setTierClass(libraryTotalWordsEl, '');
+        }
         document.getElementById('library-total-requests').textContent = formatSupporterRequests(totalRequests);
         document.getElementById('library-total-chapters').textContent = totalChapters.toLocaleString('pt-BR');
         document.getElementById('library-total-time').textContent = formatReadingTime(Math.ceil(totalWords / wpm));
+
+        // Top KPI cards + Smart Non-Supporter card
+        const showNonSupporter = selectedEntries.length <= 2 && totalRequests <= 2;
+        const kpiGrid = document.getElementById('library-kpi-grid');
+        const nonSupCard = document.getElementById('library-non-supporter-card');
+        nonSupCard.classList.toggle('hidden', !showNonSupporter);
+        kpiGrid.classList.toggle('kpi-grid-4', showNonSupporter);
+        kpiGrid.classList.toggle('kpi-grid-3', !showNonSupporter);
+
+        const kpiWordsEl = document.getElementById('library-kpi-words');
+        kpiWordsEl.textContent = totalWords.toLocaleString('pt-BR');
+        if (selectedEntries.length > 0) {
+            applyWordTierClass(kpiWordsEl, totalWords);
+        } else {
+            setTierClass(kpiWordsEl, '');
+        }
+        document.getElementById('library-kpi-pages').textContent = `~${estimatePages(totalWords).toLocaleString('pt-BR')} páginas`;
+        document.getElementById('library-kpi-requests').textContent = formatSupporterRequests(totalRequests);
+        document.getElementById('library-kpi-time').textContent = formatReadingTime(Math.ceil(totalWords / wpm));
+        document.getElementById('library-kpi-books-sub').textContent =
+            `${selectedEntries.length} ${selectedEntries.length === 1 ? 'livro' : 'livros'} · ${wpm} ppm`;
+
+        if (showNonSupporter) {
+            const ns = evaluateNonSupporter(selectedEntries.map(e => e.results.totalWords));
+            const valEl = document.getElementById('library-kpi-nonsup-val');
+            valEl.textContent = ns.val;
+            setTierClass(valEl, ns.colorClass);
+            setBorderTierClass(nonSupCard, ns.borderClass);
+            document.getElementById('library-kpi-nonsup-sub').textContent = ns.sub;
+        }
+
+        document.getElementById('library-smart-hint').textContent = showNonSupporter
+            ? 'Até 2 pedidos: exibindo consumo de Não Apoiador e Apoiador'
+            : `${formatSupporterRequests(totalRequests)} (${selectedEntries.length} ${selectedEntries.length === 1 ? 'livro' : 'livros'}): exibindo somente consumo de Apoiador`;
     }
 
     function openBookFromLibrary(idx) {
@@ -386,21 +566,55 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateSummary(results, animate) {
         const totalWordsEl = document.getElementById('total-words');
+        const totalPagesEl = document.getElementById('total-pages');
         const totalRequestsEl = document.getElementById('total-requests');
+        const detailRequestsSubEl = document.getElementById('detail-requests-sub');
         const badgeEl = document.getElementById('word-tier-badge');
-        const tier = applyWordTierClass(totalWordsEl, results.totalWords);
-        const requests = getSupporterRequests(results.totalWords);
-        applyWordTierClass(badgeEl, results.totalWords);
+        const detailNonSupCard = document.getElementById('detail-non-supporter-card');
+        const detailNonSupVal = document.getElementById('detail-nonsup-val');
+        const detailNonSupSub = document.getElementById('detail-nonsup-sub');
+
+        const words = results.totalWords;
+        const tier = applyWordTierClass(totalWordsEl, words);
+        const requests = getSupporterRequests(words);
+
+        applyWordTierClass(badgeEl, words);
         badgeEl.textContent = tier.label;
         badgeEl.classList.remove('hidden');
-        totalRequestsEl.textContent = requests.toLocaleString('pt-BR');
+        totalPagesEl.textContent = `~${estimatePages(words).toLocaleString('pt-BR')} páginas`;
+        totalRequestsEl.textContent = formatSupporterRequests(requests);
+
+        if (requests > 1) {
+            const extraOver = words - (requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT;
+            detailRequestsSubEl.textContent = `+${extraOver.toLocaleString('pt-BR')} acima de ${((requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')}`;
+        } else {
+            detailRequestsSubEl.textContent = 'até 270K / pedido';
+        }
+
+        // Smart Non-Supporter card on detail view (shown only when <= 2 requests)
+        const showNonSup = requests <= 2;
+        detailNonSupCard.classList.toggle('hidden', !showNonSup);
+        if (showNonSup) {
+            const ns = evaluateNonSupporter([words]);
+            detailNonSupVal.textContent = ns.val;
+            setTierClass(detailNonSupVal, ns.colorClass);
+            setBorderTierClass(detailNonSupCard, ns.borderClass);
+            detailNonSupSub.textContent = ns.sub;
+        }
+
+        // Visual range gauge (0 -> 540K+)
+        const gaugeNote = document.getElementById('detail-gauge-note');
+        gaugeNote.textContent = `${words.toLocaleString('pt-BR')} palavras · ${formatSupporterRequests(requests)}`;
+        setTierClass(gaugeNote, tier.className);
+        const gaugePct = Math.min(98, Math.max(2, (words / 540000) * 100));
+        document.getElementById('detail-gauge-marker').style.left = `${gaugePct}%`;
 
         if (animate) {
-            animateValue('total-words', 0, results.totalWords, 1000);
+            animateValue('total-words', 0, words, 1000);
             animateValue('total-chapters', 0, results.chapters.length, 1000);
             return;
         }
-        totalWordsEl.textContent = results.totalWords.toLocaleString('pt-BR');
+        totalWordsEl.textContent = words.toLocaleString('pt-BR');
         document.getElementById('total-chapters').textContent = results.chapters.length.toLocaleString('pt-BR');
     }
 
@@ -420,6 +634,50 @@ document.addEventListener('DOMContentLoaded', () => {
         return String(s).replace(/[&<>"']/g, c => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[c]));
+    }
+
+    function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(() => {});
+        }
+    }
+
+    function copyLibrarySummary() {
+        const selected = library.filter(e => e.results && e.selected !== false);
+        if (selected.length === 0) {
+            showToast('Nenhum livro selecionado para copiar');
+            return;
+        }
+        const lines = ['📚 Conferência EPUB — M Traduções'];
+        let totalW = 0;
+        let totalReq = 0;
+        selected.forEach(entry => {
+            const r = entry.results;
+            const title = r.bookTitle || r.fileName;
+            const tier = getWordTier(r.totalWords);
+            const req = getSupporterRequests(r.totalWords);
+            totalW += r.totalWords;
+            totalReq += req;
+            lines.push(`${tier.dot} ${title} — ${r.totalWords.toLocaleString('pt-BR')} palavras (${formatSupporterRequests(req)})`);
+        });
+        lines.push(`Total: ${selected.length} ${selected.length === 1 ? 'livro' : 'livros'} · ${totalW.toLocaleString('pt-BR')} palavras · ${formatSupporterRequests(totalReq)} (Apoiador)`);
+        const text = lines.join('\n');
+        copyTextToClipboard(text);
+        showToast('Resumo copiado para colar no grupo!', text);
+    }
+
+    function copyDetailSummary() {
+        if (!currentResults) return;
+        const r = currentResults;
+        const title = r.bookTitle || r.fileName || 'Livro';
+        const tier = getWordTier(r.totalWords);
+        const req = getSupporterRequests(r.totalWords);
+        const text = [
+            '📚 Conferência EPUB — M Traduções',
+            `${tier.dot} ${title} — ${r.totalWords.toLocaleString('pt-BR')} palavras (${formatSupporterRequests(req)} · Apoiador)`
+        ].join('\n');
+        copyTextToClipboard(text);
+        showToast('Resumo copiado para colar no grupo!', text);
     }
 
     function toCSV(rows) {
@@ -454,6 +712,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 rows.push([entry.file.name, '', '', 'ERRO', '', entry.error.message || '', '']);
                 return;
             }
+            if (entry.selected === false) return;
             const r = entry.results;
             const req = getSupporterRequests(r.totalWords);
             totalW += r.totalWords;

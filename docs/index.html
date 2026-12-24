@@ -8,7 +8,7 @@
     <meta name="description"
         content="Contador de palavras em arquivos EPUB rápido, local e seguro da M Traduções. Analise seus livros capítulo por capítulo sem enviar arquivos para nenhum servidor.">
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@
                 <img src="assets/logo-m-traducoes.png" alt="M Traduções" width="183" height="50">
             </div>
             <h1>Quantas palavras tem este EPUB?</h1>
-            <p class="subtitle">Contagem de palavras e tempo de leitura para seus e-books.</p>
+            <p class="subtitle">Contagem de palavras, faixa de cor e pedidos para seus e-books — 100% local no navegador.</p>
         </header>
 
         <main>
@@ -44,6 +44,8 @@
                 <p class="example-link">ou <a href="#" id="try-example">teste com um livro de exemplo</a></p>
             </section>
 
+            <input type="file" id="add-more-input" accept=".epub" multiple hidden>
+
             <section class="processing-section hidden" id="processing-section">
                 <div class="loader-container">
                     <div class="spinner"></div>
@@ -56,63 +58,118 @@
 
             <section class="library-section hidden" id="library-section">
                 <button type="button" class="back-link" id="library-back-link">&larr; Escolher outros livros</button>
-                <div class="details-header">
-                    <h3 id="library-title">Livros</h3>
-                    <div class="toggle-group">
-                        <label class="toggle-label">
-                            <input type="checkbox" id="library-filenames-toggle">
-                            <span class="toggle-text">Mostrar nomes dos arquivos</span>
-                        </label>
-                        <button type="button" class="btn-link csv-btn" id="library-csv-btn">Exportar CSV</button>
+
+                <div class="kpi-grid kpi-grid-4" id="library-kpi-grid">
+                    <div class="kpi-card">
+                        <span class="label">Total de palavras</span>
+                        <span class="value" id="library-kpi-words">0</span>
+                        <span class="summary-sublabel" id="library-kpi-pages">~0 páginas</span>
+                    </div>
+                    <div class="kpi-card kpi-card-nonsup" id="library-non-supporter-card">
+                        <span class="label">Não Apoiador</span>
+                        <span class="value" id="library-kpi-nonsup-val">0 / 2</span>
+                        <span class="summary-sublabel" id="library-kpi-nonsup-sub">até 2 verdes ou 1 laranja</span>
+                    </div>
+                    <div class="kpi-card kpi-card-supporter">
+                        <span class="label label-accent">Pedidos (Apoiador)</span>
+                        <span class="value supporter-requests-value" id="library-kpi-requests">0 pedidos</span>
+                        <span class="summary-sublabel">até 270K / pedido</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="label">Tempo de leitura</span>
+                        <span class="value" id="library-kpi-time">0min</span>
+                        <span class="summary-sublabel" id="library-kpi-books-sub">0 livros · 250 ppm</span>
                     </div>
                 </div>
-                <div class="table-wrapper">
-                    <table class="results-table library-table">
-                        <thead>
-                            <tr>
-                                <th>Livro</th>
-                                <th>Autor</th>
-                                <th class="text-right">Palavras</th>
-                                <th class="text-right supporter-col-header">
-                                    Pedidos
-                                    <span class="col-sublabel">Apoiador</span>
-                                </th>
-                                <th class="text-right">Capítulos</th>
-                                <th class="text-right">Tempo de leitura</th>
-                            </tr>
-                        </thead>
-                        <tbody id="library-body"></tbody>
-                        <tfoot>
-                            <tr class="totals-row">
-                                <td><strong>Total</strong></td>
-                                <td></td>
-                                <td class="text-right" id="library-total-words"></td>
-                                <td class="text-right supporter-requests-total" id="library-total-requests"></td>
-                                <td class="text-right" id="library-total-chapters"></td>
-                                <td class="text-right" id="library-total-time"></td>
-                            </tr>
-                        </tfoot>
-                    </table>
+
+                <div class="library-card">
+                    <div class="library-toolbar">
+                        <div class="library-title-group">
+                            <h3 id="library-title">Livros analisados</h3>
+                            <span class="count-pill" id="library-count-pill">0/0</span>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button type="button" class="btn-outline" id="library-add-btn">+ Adicionar EPUB</button>
+                            <button type="button" class="btn-primary" id="library-copy-btn">Copiar resumo</button>
+                            <label class="toggle-label">
+                                <input type="checkbox" id="library-filenames-toggle">
+                                <span class="toggle-text">Nomes dos arquivos</span>
+                            </label>
+                            <button type="button" class="btn-link csv-btn" id="library-csv-btn">Exportar CSV</button>
+                        </div>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table class="results-table library-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-checkbox">
+                                        <input type="checkbox" id="library-select-all" checked aria-label="Selecionar todos os livros">
+                                    </th>
+                                    <th>Livro</th>
+                                    <th>Autor</th>
+                                    <th class="text-right">Palavras</th>
+                                    <th class="text-right supporter-col-header">
+                                        Pedidos
+                                        <span class="col-sublabel">Apoiador</span>
+                                    </th>
+                                    <th class="text-right col-hide-sm">Capítulos</th>
+                                    <th class="text-right col-hide-md">Tempo de leitura</th>
+                                </tr>
+                            </thead>
+                            <tbody id="library-body"></tbody>
+                            <tfoot>
+                                <tr class="totals-row">
+                                    <td></td>
+                                    <td><strong>Total</strong></td>
+                                    <td></td>
+                                    <td class="text-right" id="library-total-words"></td>
+                                    <td class="text-right supporter-requests-total" id="library-total-requests"></td>
+                                    <td class="text-right col-hide-sm" id="library-total-chapters"></td>
+                                    <td class="text-right col-hide-md" id="library-total-time"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="table-footer-hint">
+                        <span id="library-smart-hint"></span>
+                        <span>Desmarque um livro para recalcular sem ele</span>
+                    </div>
                 </div>
             </section>
 
             <section class="results-section hidden" id="results-section">
-                <button type="button" class="back-link" id="back-link">&larr; Escolher outro livro</button>
+                <div class="detail-top-bar">
+                    <button type="button" class="back-link" id="back-link">&larr; Escolher outro livro</button>
+                    <div class="toolbar-actions">
+                        <button type="button" class="btn-outline" id="detail-add-btn">+ Adicionar EPUB</button>
+                        <button type="button" class="btn-primary" id="detail-copy-btn">Copiar resumo</button>
+                    </div>
+                </div>
+
                 <div class="book-info" id="book-info">
                     <h2 class="book-title" id="book-title"></h2>
                     <p class="book-author" id="book-author"></p>
                     <p class="book-filename" id="book-filename"></p>
                 </div>
-                <div class="summary-card">
+
+                <div class="summary-card" id="detail-summary-card">
                     <div class="summary-item">
                         <span class="label">Total de palavras</span>
                         <span class="value" id="total-words">0</span>
                         <span class="word-tier-badge hidden" id="word-tier-badge"></span>
+                        <span class="summary-sublabel" id="total-pages">~0 páginas</span>
                     </div>
-                    <div class="summary-item">
-                        <span class="label">Pedidos (Apoiador)</span>
+                    <div class="summary-item summary-item-nonsup" id="detail-non-supporter-card">
+                        <span class="label">Não Apoiador</span>
+                        <span class="value" id="detail-nonsup-val">1 / 2</span>
+                        <span class="summary-sublabel" id="detail-nonsup-sub">Permitido</span>
+                    </div>
+                    <div class="summary-item summary-item-supporter">
+                        <span class="label label-accent">Pedidos (Apoiador)</span>
                         <span class="value supporter-requests-value" id="total-requests">0</span>
-                        <span class="summary-sublabel">até 270K / pedido</span>
+                        <span class="summary-sublabel" id="detail-requests-sub">até 270K / pedido</span>
                     </div>
                     <div class="summary-item">
                         <span class="label">Capítulos</span>
@@ -127,6 +184,25 @@
                             <input type="number" id="wpm-input" min="100" max="1000" step="10" value="250">
                             <button id="wpm-apply" class="btn-link" type="button">Aplicar</button>
                         </div>
+                    </div>
+                </div>
+
+                <div class="gauge-card" aria-label="Faixa de tamanho do livro">
+                    <div class="gauge-header">
+                        <span class="gauge-title">Onde este livro se encaixa na régua de limites</span>
+                        <span class="gauge-note" id="detail-gauge-note"></span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-seg gauge-seg-green"></div>
+                        <div class="gauge-seg gauge-seg-orange"></div>
+                        <div class="gauge-seg gauge-seg-red"></div>
+                        <div class="gauge-marker" id="detail-gauge-marker" style="left: 0%"></div>
+                    </div>
+                    <div class="gauge-scale">
+                        <span>0</span>
+                        <span>135K</span>
+                        <span>270K (1 ped.)</span>
+                        <span>540K+ (2+ ped.)</span>
                     </div>
                 </div>
 
@@ -165,30 +241,42 @@
             </section>
 
             <section class="limits-section" id="limits-section" aria-label="Limites de pedidos">
-                <h3 class="limits-title">Limites de pedidos</h3>
+                <h3 class="limits-title">Como funcionam os limites de pedidos</h3>
                 <div class="limits-grid">
                     <div class="limit-card">
-                        <span class="limit-role">Não apoiador</span>
-                        <p class="limit-text"><strong>2 livros</strong> de até <strong>135K</strong> palavras <strong>ou 1 livro</strong> de até <strong>270K</strong> palavras.</p>
+                        <span class="limit-role">Não Apoiador</span>
+                        <ul class="limit-list">
+                            <li>
+                                <span class="tier-dot word-tier-dot-green" aria-hidden="true"></span>
+                                <span><strong>Verde (até 135K):</strong> até <strong>2 livros</strong>.</span>
+                            </li>
+                            <li>
+                                <span class="tier-dot word-tier-dot-orange" aria-hidden="true"></span>
+                                <span><strong>Laranja (135K a 270K):</strong> apenas <strong>1 livro</strong> (ocupa toda a cota).</span>
+                            </li>
+                            <li>
+                                <span class="tier-dot word-tier-dot-red" aria-hidden="true"></span>
+                                <span><strong>Vermelho (+270K):</strong> exclusivo para apoiadores.</span>
+                            </li>
+                        </ul>
                     </div>
                     <div class="limit-card limit-card-supporter">
                         <span class="limit-role">Apoiador</span>
-                        <p class="limit-text">Cada pedido equivale a até <strong>270K</strong> palavras. Se passar de 270K, cada faixa adicional conta como <strong>+1 pedido</strong>.</p>
+                        <ul class="limit-list">
+                            <li>
+                                <span class="limit-bullet" aria-hidden="true">&bull;</span>
+                                <span>Cada pedido equivale a até <strong>270K palavras</strong>.</span>
+                            </li>
+                            <li>
+                                <span class="limit-bullet" aria-hidden="true">&bull;</span>
+                                <span>Passou de 270K (mesmo 1 palavra), conta como <strong>+1 pedido</strong> a cada faixa.</span>
+                            </li>
+                            <li>
+                                <span class="limit-bullet" aria-hidden="true">&bull;</span>
+                                <span>A coluna <strong>Pedidos (Apoiador)</strong> soma automaticamente todos os livros.</span>
+                            </li>
+                        </ul>
                     </div>
-                </div>
-                <div class="tier-legend" aria-label="Legenda de cores por quantidade de palavras">
-                    <span class="tier-legend-item">
-                        <span class="tier-dot word-tier-dot-green" aria-hidden="true"></span>
-                        Até 135K palavras
-                    </span>
-                    <span class="tier-legend-item">
-                        <span class="tier-dot word-tier-dot-orange" aria-hidden="true"></span>
-                        135K a 270K palavras
-                    </span>
-                    <span class="tier-legend-item">
-                        <span class="tier-dot word-tier-dot-red" aria-hidden="true"></span>
-                        Acima de 270K palavras
-                    </span>
                 </div>
             </section>
         </main>
@@ -197,7 +285,13 @@
             <p><strong>M Traduções</strong> &middot; Processamento 100% local no navegador. Baseado em <a href="https://github.com/pengowray/word-count-epub" target="_blank" rel="noopener noreferrer">word-count-epub</a> (MIT).</p>
         </footer>
     </div>
-    <script src="script.js?v=3"></script>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite">
+        <div class="toast-title" id="toast-title"></div>
+        <pre class="toast-body hidden" id="toast-body"></pre>
+    </div>
+
+    <script src="script.js?v=4"></script>
 </body>
 
 </html>
