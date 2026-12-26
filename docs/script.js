@@ -13,9 +13,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const libraryCopyBtn = document.getElementById('library-copy-btn');
     const librarySelectAll = document.getElementById('library-select-all');
     const libraryFilenamesToggle = document.getElementById('library-filenames-toggle');
+    const libraryDuplicateAlert = document.getElementById('library-duplicate-alert');
+    const libraryDuplicateText = document.getElementById('library-duplicate-text');
+    const libraryUncheckDuplicatesBtn = document.getElementById('library-uncheck-duplicates-btn');
     const detailCsvBtn = document.getElementById('detail-csv-btn');
     const detailAddBtn = document.getElementById('detail-add-btn');
     const detailCopyBtn = document.getElementById('detail-copy-btn');
+    const detailDuplicateBadge = document.getElementById('detail-duplicate-badge');
     const progressBar = document.getElementById('progress-bar');
     const statusText = document.getElementById('status-text');
     const resultsBody = document.getElementById('results-body');
@@ -187,6 +191,23 @@ document.addEventListener('DOMContentLoaded', () => {
             if (entry.results) entry.selected = checked;
         });
         renderLibrary();
+    });
+
+    libraryUncheckDuplicatesBtn.addEventListener('click', () => {
+        let count = 0;
+        library.forEach(entry => {
+            if (entry.results && entry.duplicateInfo && entry.selected !== false) {
+                entry.selected = false;
+                count += 1;
+            }
+        });
+        renderLibrary();
+        if (count > 0) {
+            showToast(
+                `${count === 1 ? '1 livro repetido desmarcado' : `${count} livros repetidos desmarcados`}`,
+                'Os totais e pedidos foram recalculados sem os arquivos repetidos.'
+            );
+        }
     });
 
     resetBtn.addEventListener('click', () => history.back());
@@ -369,7 +390,55 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function detectLibraryDuplicates() {
+        const seen = [];
+        let duplicateCount = 0;
+        let selectedDuplicateCount = 0;
+
+        library.forEach((entry, idx) => {
+            entry.duplicateInfo = null;
+            if (!entry.results) return;
+
+            for (const prev of seen) {
+                const match = EPubParser.matchDuplicateResults(prev.entry.results, entry.results);
+                if (match) {
+                    const ofNumber = String(prev.idx + 1).padStart(2, '0');
+                    entry.duplicateInfo = {
+                        ofIndex: prev.idx,
+                        ofNumber,
+                        ofTitle: prev.entry.results.bookTitle || prev.entry.results.fileName,
+                        matchType: match.type,
+                        reason: match.reason
+                    };
+                    duplicateCount += 1;
+                    if (entry.selected !== false) {
+                        selectedDuplicateCount += 1;
+                    }
+                    break;
+                }
+            }
+
+            if (!entry.duplicateInfo) {
+                seen.push({ entry, idx });
+            }
+        });
+
+        return { duplicateCount, selectedDuplicateCount };
+    }
+
     function renderLibrary() {
+        const { duplicateCount, selectedDuplicateCount } = detectLibraryDuplicates();
+
+        if (duplicateCount > 0) {
+            libraryDuplicateAlert.classList.remove('hidden');
+            libraryDuplicateText.textContent = duplicateCount === 1
+                ? '1 arquivo repetido detectado na lista (mesmo arquivo/conteúdo) — marcado em vermelho.'
+                : `${duplicateCount} arquivos repetidos detectados na lista (mesmo arquivo/conteúdo) — marcados em vermelho.`;
+            libraryUncheckDuplicatesBtn.classList.toggle('hidden', selectedDuplicateCount === 0);
+        } else {
+            libraryDuplicateAlert.classList.add('hidden');
+        }
+
         libraryBody.innerHTML = '';
         let totalWords = 0;
         let totalRequests = 0;
@@ -379,6 +448,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         library.forEach((entry, idx) => {
             const tr = document.createElement('tr');
+            const rowNum = String(idx + 1).padStart(2, '0');
             if (entry.error) {
                 tr.classList.add('error-row');
                 const msg = entry.error.code === 'EPUB_DRM'
@@ -387,7 +457,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tr.innerHTML = `
                     <td class="col-checkbox"></td>
                     <td>
-                        <div class="book-cell-title">${escapeHtml(entry.file.name)}</div>
+                        <div class="book-cell-title"><span class="book-row-num">#${rowNum}</span>${escapeHtml(entry.file.name)}</div>
                         <div class="book-cell-filename">${escapeHtml(msg)}</div>
                     </td>
                     <td></td>
@@ -399,9 +469,13 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 const r = entry.results;
                 const isSelected = entry.selected !== false;
+                const dup = entry.duplicateInfo;
                 const words = r.totalWords;
                 const requests = getSupporterRequests(words);
                 const chapters = r.chapters.length;
+                if (dup) {
+                    tr.classList.add('duplicate-row');
+                }
                 if (isSelected) {
                     totalWords += words;
                     totalRequests += requests;
@@ -416,19 +490,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 const reqSub = requests > 1
                     ? `<span class="cell-subtext">+${extraOver.toLocaleString('pt-BR')} acima de ${((requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')}</span>`
                     : '';
+                const dupBadge = dup
+                    ? `<div><span class="duplicate-badge" title="${escapeHtml(dup.reason)}">🔁 REPETIDO · igual ao #${dup.ofNumber}</span></div>`
+                    : '';
 
                 tr.innerHTML = `
                     <td class="col-checkbox" data-cb-cell="1">
                         <input type="checkbox" class="book-select-cb" ${isSelected ? 'checked' : ''} aria-label="Selecionar ${escapeHtml(title)}">
                     </td>
                     <td>
-                        <div class="book-cell-title">${escapeHtml(title)}</div>
+                        <div class="book-cell-title"><span class="book-row-num">#${rowNum}</span>${escapeHtml(title)}</div>
+                        ${dupBadge}
                         ${showFilename ? `<div class="book-cell-filename">${escapeHtml(r.fileName)}</div>` : ''}
                     </td>
                     <td>${escapeHtml(r.bookAuthor || '')}</td>
-                    <td class="text-right word-count-cell ${tier.className}">
+                    <td class="text-right word-count-cell ${dup ? 'word-tier-red' : tier.className}">
                         ${words.toLocaleString('pt-BR')}
-                        <span class="cell-subtext">${tier.shortLabel}</span>
+                        <span class="cell-subtext">${dup ? 'Repetido' : tier.shortLabel}</span>
                     </td>
                     <td class="text-right supporter-requests-cell">
                         ${formatSupporterRequests(requests)}
@@ -540,6 +618,16 @@ document.addEventListener('DOMContentLoaded', () => {
         filenameEl.textContent = results.fileName || '';
         filenameEl.classList.toggle('hidden', !results.fileName);
 
+        const matchingEntry = library.find(e => e.results === results);
+        if (matchingEntry && matchingEntry.duplicateInfo) {
+            const d = matchingEntry.duplicateInfo;
+            detailDuplicateBadge.textContent = `🔁 Arquivo repetido — igual ao #${d.ofNumber} da lista (${d.reason})`;
+            detailDuplicateBadge.classList.remove('hidden');
+        } else {
+            detailDuplicateBadge.textContent = '';
+            detailDuplicateBadge.classList.add('hidden');
+        }
+
         resultsSection.classList.remove('hidden');
         refreshResultsView(animate);
     }
@@ -645,6 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function buildSummaryText(items) {
         let totalW = 0;
         let totalReq = 0;
+        let dupCount = 0;
         const wordsList = [];
 
         const lines = [
@@ -666,7 +755,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const authorPart = item.author ? ` — ${item.author}` : '';
             const wordsCol = `${item.totalWords.toLocaleString('pt-BR')} pal.`.padEnd(15, ' ');
             const reqCol = `🎫 ${formatSupporterRequests(req)}`;
-            lines.push(`${num} │ ${tier.dot} ${item.title}${authorPart}`);
+            if (item.duplicateOfNumber) {
+                dupCount += 1;
+                lines.push(`${num} │ 🔴 🔁 [REPETIDO — igual ao #${item.duplicateOfNumber}] ${item.title}${authorPart}`);
+            } else {
+                lines.push(`${num} │ ${tier.dot} ${item.title}${authorPart}`);
+            }
             lines.push(`   │ ${wordsCol} │ ${reqCol}`);
         });
 
@@ -677,6 +771,9 @@ document.addEventListener('DOMContentLoaded', () => {
         lines.push('📊 RESUMO FINAL');
         lines.push(`📚 Livros: ${items.length} ${items.length === 1 ? 'livro' : 'livros'}`);
         lines.push(`📝 Total de palavras: ${totalW.toLocaleString('pt-BR')}`);
+        if (dupCount > 0) {
+            lines.push(`🔴 ⚠️ Atenção: ${dupCount} ${dupCount === 1 ? 'arquivo repetido' : 'arquivos repetidos'} na lista`);
+        }
         lines.push('');
         lines.push(`🔥 🎫 TOTAL DE PEDIDOS USADOS: ${reqLabelUpper} (Apoiador)`);
 
@@ -699,6 +796,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function copyLibrarySummary() {
+        detectLibraryDuplicates();
         const selected = library.filter(e => e.results && e.selected !== false);
         if (selected.length === 0) {
             showToast('Nenhum livro selecionado para copiar');
@@ -707,7 +805,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const items = selected.map(entry => ({
             title: entry.results.bookTitle || entry.results.fileName,
             author: entry.results.bookAuthor || '',
-            totalWords: entry.results.totalWords
+            totalWords: entry.results.totalWords,
+            duplicateOfNumber: entry.duplicateInfo ? entry.duplicateInfo.ofNumber : null
         }));
         const text = buildSummaryText(items);
         copyTextToClipboard(text);
@@ -717,10 +816,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function copyDetailSummary() {
         if (!currentResults) return;
         const r = currentResults;
+        const matchingEntry = library.find(e => e.results === baseResults);
         const text = buildSummaryText([{
             title: r.bookTitle || r.fileName || 'Livro',
             author: r.bookAuthor || '',
-            totalWords: r.totalWords
+            totalWords: r.totalWords,
+            duplicateOfNumber: matchingEntry && matchingEntry.duplicateInfo ? matchingEntry.duplicateInfo.ofNumber : null
         }]);
         copyTextToClipboard(text);
         showToast('Resumo copiado para colar no grupo!', text);
@@ -751,11 +852,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function exportLibraryCSV() {
         if (library.length === 0) return;
-        const rows = [['Arquivo', 'Título', 'Autor', 'Palavras', 'Pedidos (Apoiador)', 'Capítulos', 'Tempo de leitura (min)']];
+        detectLibraryDuplicates();
+        const rows = [['Arquivo', 'Título', 'Autor', 'Palavras', 'Pedidos (Apoiador)', 'Capítulos', 'Tempo de leitura (min)', 'Repetido']];
         let totalW = 0, totalReq = 0, totalC = 0;
         library.forEach(entry => {
             if (entry.error) {
-                rows.push([entry.file.name, '', '', 'ERRO', '', entry.error.message || '', '']);
+                rows.push([entry.file.name, '', '', 'ERRO', '', entry.error.message || '', '', '']);
                 return;
             }
             if (entry.selected === false) return;
@@ -764,6 +866,7 @@ document.addEventListener('DOMContentLoaded', () => {
             totalW += r.totalWords;
             totalReq += req;
             totalC += r.chapters.length;
+            const dupLabel = entry.duplicateInfo ? `Sim (igual ao #${entry.duplicateInfo.ofNumber})` : 'Não';
             rows.push([
                 r.fileName,
                 r.bookTitle || '',
@@ -771,10 +874,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 r.totalWords,
                 req,
                 r.chapters.length,
-                Math.ceil(r.totalWords / wpm)
+                Math.ceil(r.totalWords / wpm),
+                dupLabel
             ]);
         });
-        rows.push(['Total', '', '', totalW, totalReq, totalC, Math.ceil(totalW / wpm)]);
+        rows.push(['Total', '', '', totalW, totalReq, totalC, Math.ceil(totalW / wpm), '']);
         downloadCSV('biblioteca-epub.csv', toCSV(rows));
     }
 
@@ -848,7 +952,70 @@ class EPubParser {
         return text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
     }
 
+    async computeFileHash(file) {
+        const buffer = await file.arrayBuffer();
+        if (typeof crypto !== 'undefined' && crypto.subtle && crypto.subtle.digest) {
+            const digest = await crypto.subtle.digest('SHA-256', buffer);
+            return Array.from(new Uint8Array(digest))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        }
+        // Fallback dual 32-bit FNV-1a over raw bytes
+        const bytes = new Uint8Array(buffer);
+        let h1 = 0x811c9dc5;
+        let h2 = 0x9e3779b9;
+        for (let i = 0; i < bytes.length; i++) {
+            const b = bytes[i];
+            h1 ^= b;
+            h1 = Math.imul(h1, 0x01000193);
+            h2 ^= b;
+            h2 = Math.imul(h2, 0x85ebca6b);
+        }
+        return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+    }
+
+    static normalizeCompareText(value) {
+        return String(value || '')
+            .normalize('NFKD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    static matchDuplicateResults(a, b) {
+        if (!a || !b) return null;
+
+        // 1. Byte-for-byte identical EPUB file (SHA-256 + file size)
+        if (a.fileHash && b.fileHash && a.fileHash === b.fileHash && a.fileSize === b.fileSize) {
+            return { type: 'exact_file', reason: 'mesmo arquivo (idêntico byte a byte)' };
+        }
+
+        // 2. Identical book content & structure (handles re-saved/re-zipped copies of the exact same EPUB)
+        if (a.totalWords <= 0 || b.totalWords <= 0) return null;
+        if (a.totalWords !== b.totalWords) return null;
+        if (a.totalWordsAll !== b.totalWordsAll) return null;
+        if ((a.chapters ? a.chapters.length : 0) !== (b.chapters ? b.chapters.length : 0)) return null;
+        if (a.spineItemCount !== b.spineItemCount) return null;
+        if (!a.chapterWordSignature || a.chapterWordSignature !== b.chapterWordSignature) return null;
+        if (!a.textHash || !b.textHash || a.textHash !== b.textHash) return null;
+
+        const titleA = EPubParser.normalizeCompareText(a.bookTitle);
+        const titleB = EPubParser.normalizeCompareText(b.bookTitle);
+        const authorA = EPubParser.normalizeCompareText(a.bookAuthor);
+        const authorB = EPubParser.normalizeCompareText(b.bookAuthor);
+        if (titleA !== titleB || authorA !== authorB) return null;
+
+        return {
+            type: 'exact_content',
+            reason: 'mesmo conteúdo (título, autor, texto, capítulos e palavras idênticos)'
+        };
+    }
+
     async parse(file, onProgress) {
+        onProgress(5, 'Verificando assinatura do arquivo...');
+        const fileHash = await this.computeFileHash(file);
+
         onProgress(10, 'Lendo estrutura do arquivo...');
         this.zip = await JSZip.loadAsync(file);
 
@@ -904,6 +1071,9 @@ class EPubParser {
         const totalItems = spine.length;
         const spineMap = new Map();
         const spineOrder = [];
+        // Incremental dual 32-bit FNV-1a hash of normalized text across all spine items
+        let textH1 = 0x811c9dc5;
+        let textH2 = 0x9e3779b9;
 
         for (let i = 0; i < totalItems; i++) {
             const itemId = spine[i];
@@ -912,11 +1082,26 @@ class EPubParser {
 
             const itemPath = this.resolvePath(opfPath, item.href);
             const normalizedPath = this.normalizePath(itemPath);
-            const file = this.zip.file(itemPath);
+            const zipEntry = this.zip.file(itemPath);
 
-            if (file) {
-                const content = await this.readText(file);
-                const wordCount = this.countWordsInHtml(content);
+            if (zipEntry) {
+                const content = await this.readText(zipEntry);
+                const bodyText = this.extractBodyText(content);
+                const normalizedBody = bodyText.trim().replace(/\s+/g, ' ');
+                const wordCount = normalizedBody ? normalizedBody.split(' ').length : 0;
+
+                for (let j = 0; j < normalizedBody.length; j++) {
+                    const code = normalizedBody.charCodeAt(j);
+                    textH1 ^= code;
+                    textH1 = Math.imul(textH1, 0x01000193);
+                    textH2 ^= code;
+                    textH2 = Math.imul(textH2, 0x85ebca6b);
+                }
+                textH1 ^= 0x1e;
+                textH1 = Math.imul(textH1, 0x01000193);
+                textH2 ^= 0x1e;
+                textH2 = Math.imul(textH2, 0x85ebca6b);
+
                 const title = tocMap[normalizedPath] || `Capítulo ${i + 1}`;
 
                 spineMap.set(normalizedPath, {
@@ -984,9 +1169,15 @@ class EPubParser {
         const totalWordsAll = allChapters.reduce((sum, chapter) => sum + chapter.wordCount, 0);
         const tocAvailable = tocOrder.length > 0;
         const uniqueTocEntries = new Set(tocOrder).size;
+        const textHash = `${(textH1 >>> 0).toString(16).padStart(8, '0')}${(textH2 >>> 0).toString(16).padStart(8, '0')}`;
+        const chapterWordSignature = allChapters.map(ch => ch.wordCount).join(',');
 
         this.results = {
             fileName: file.name,
+            fileSize: file.size || 0,
+            fileHash,
+            textHash,
+            chapterWordSignature,
             bookTitle: metadata.title || null,
             bookAuthor: metadata.author || null,
             totalWords: tocAvailable ? totalWordsToc : totalWordsAll,

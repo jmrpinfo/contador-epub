@@ -8,7 +8,7 @@
     <meta name="description"
         content="Contador de palavras em arquivos EPUB rápido, local e seguro da M Traduções. Analise seus livros capítulo por capítulo sem enviar arquivos para nenhum servidor.">
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=7">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -100,6 +100,14 @@
                         </div>
                     </div>
 
+                    <div class="duplicate-alert hidden" id="library-duplicate-alert" role="alert">
+                        <div class="duplicate-alert-info">
+                            <span class="duplicate-alert-icon" aria-hidden="true">⚠️</span>
+                            <span id="library-duplicate-text"></span>
+                        </div>
+                        <button type="button" class="btn-danger-outline" id="library-uncheck-duplicates-btn">Desmarcar repetidos</button>
+                    </div>
+
                     <div class="table-scroll">
                         <table class="results-table library-table">
                             <thead>
@@ -153,6 +161,7 @@
                     <h2 class="book-title" id="book-title"></h2>
                     <p class="book-author" id="book-author"></p>
                     <p class="book-filename" id="book-filename"></p>
+                    <div class="duplicate-detail-badge hidden" id="detail-duplicate-badge"></div>
                 </div>
 
                 <div class="summary-card" id="detail-summary-card">
@@ -296,7 +305,7 @@
         <pre class="toast-body hidden" id="toast-body"></pre>
     </div>
 
-    <script src="script.js?v=6"></script>
+    <script src="script.js?v=7"></script>
 </body>
 
 </html>
