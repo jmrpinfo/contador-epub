@@ -303,29 +303,21 @@ document.addEventListener('DOMContentLoaded', () => {
         ];
 
         const supCard = document.getElementById(`${prefix}-supporter-card`);
-        const supPillEl = document.getElementById(`${prefix}-sup-pill`);
+        const supPillsEl = document.getElementById(`${prefix}-sup-pills`);
         const supTiersEl = document.getElementById(`${prefix}-sup-tiers`);
 
-        setBorderTierClass(supCard, '');
-        supPillEl.className = 'verdict-pill';
+        setBorderTierClass(supCard, totalReq > 16 ? 'border-tier-red' : '');
 
-        if (totalReq === 0) {
-            supPillEl.classList.add('verdict-pill-blue');
-            supPillEl.textContent = '0 PEDIDOS';
-        } else if (totalReq <= 8) {
-            supPillEl.classList.add('verdict-pill-blue');
-            supPillEl.textContent = totalReq === 8 ? '⭐ APOIADOR · COTA CHEIA' : '⭐ LIBERADO';
-        } else if (totalReq <= 10) {
-            supPillEl.classList.add('verdict-pill-orange');
-            supPillEl.textContent = totalReq === 10 ? '🌟 SUPER · COTA CHEIA' : '🌟 SUPER APOIADOR+';
-        } else if (totalReq <= 16) {
-            supPillEl.classList.add('verdict-pill-orange');
-            supPillEl.textContent = totalReq === 16 ? '👑 SUPER+ · COTA CHEIA' : '👑 SÓ SUPER APOIADOR+';
-        } else {
-            setBorderTierClass(supCard, 'border-tier-red');
-            supPillEl.classList.add('verdict-pill-red');
-            supPillEl.textContent = '🚫 EXCEDE TODOS';
-        }
+        // 3 explicit top pills: green when allowed (<= limit), red when exceeded (> limit)
+        supPillsEl.innerHTML = SUPPORTER_TIERS.map(t => {
+            if (totalReq === 0) {
+                return `<span class="verdict-pill">${t.name}</span>`;
+            }
+            const allowed = totalReq <= t.limit;
+            const cls = allowed ? 'verdict-pill-green' : 'verdict-pill-red';
+            const icon = allowed ? '✅' : '🚫';
+            return `<span class="verdict-pill ${cls}">${icon} ${t.name}</span>`;
+        }).join('');
 
         // Supporter ticket chips
         if (totalReq === 0) {

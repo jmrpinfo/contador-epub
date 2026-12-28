@@ -432,6 +432,18 @@ h1 {
     color: #93c5fd;
 }
 
+.sup-header-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
+.sup-header-pills .verdict-pill {
+    padding: 0.22rem 0.55rem;
+    font-size: 0.68rem;
+}
+
 /* Visual 2-Slot Meter */
 .slots-block {
     display: flex;
