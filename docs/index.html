@@ -8,7 +8,7 @@
     <meta name="description"
         content="Contador de palavras em arquivos EPUB rápido, local e seguro da M Traduções. Analise seus livros capítulo por capítulo sem enviar arquivos para nenhum servidor.">
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=12">
+    <link rel="stylesheet" href="style.css?v=13">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -96,14 +96,14 @@
                         </div>
                     </div>
 
-                    <div class="verdict-card verdict-card-supporter">
+                    <div class="verdict-card verdict-card-supporter" id="library-supporter-card">
                         <div class="verdict-body">
                             <div class="verdict-head">
                                 <div>
                                     <span class="verdict-eyebrow verdict-eyebrow-accent">Se você é</span>
                                     <h3 class="verdict-title">⭐ Apoiador</h3>
                                 </div>
-                                <span class="verdict-pill verdict-pill-blue">⭐ LIBERADO</span>
+                                <span class="verdict-pill verdict-pill-blue" id="library-sup-pill">⭐ LIBERADO</span>
                             </div>
                             <div class="supporter-ticket-box">
                                 <div>
@@ -112,10 +112,11 @@
                                 </div>
                                 <div class="ticket-chips" id="library-sup-tickets"></div>
                             </div>
-                            <p class="verdict-explain verdict-explain-plain" id="library-sup-explain"></p>
+                            <div class="sup-tiers-grid" id="library-sup-tiers"></div>
+                            <p class="verdict-explain" id="library-sup-explain"></p>
                         </div>
                         <div class="verdict-footer">
-                            <span>Regra: cada pedido vale até <strong>270K palavras</strong></span>
+                            <span>Limites: <strong>Apoiador 8</strong> &middot; <strong>Super 10</strong> &middot; <strong>Super+ 16</strong> (270K/ped.)</span>
                             <span class="verdict-mode-note hidden" id="library-sup-mode-note"></span>
                         </div>
                     </div>
@@ -247,14 +248,14 @@
                         </div>
                     </div>
 
-                    <div class="verdict-card verdict-card-supporter">
+                    <div class="verdict-card verdict-card-supporter" id="detail-supporter-card">
                         <div class="verdict-body">
                             <div class="verdict-head">
                                 <div>
                                     <span class="verdict-eyebrow verdict-eyebrow-accent">Se você é</span>
                                     <h3 class="verdict-title">⭐ Apoiador</h3>
                                 </div>
-                                <span class="verdict-pill verdict-pill-blue">⭐ LIBERADO</span>
+                                <span class="verdict-pill verdict-pill-blue" id="detail-sup-pill">⭐ LIBERADO</span>
                             </div>
                             <div class="supporter-ticket-box">
                                 <div>
@@ -263,10 +264,11 @@
                                 </div>
                                 <div class="ticket-chips" id="detail-sup-tickets"></div>
                             </div>
-                            <p class="verdict-explain verdict-explain-plain" id="detail-sup-explain"></p>
+                            <div class="sup-tiers-grid" id="detail-sup-tiers"></div>
+                            <p class="verdict-explain" id="detail-sup-explain"></p>
                         </div>
                         <div class="verdict-footer">
-                            <span>Regra: cada pedido vale até <strong>270K palavras</strong></span>
+                            <span>Limites: <strong>Apoiador 8</strong> &middot; <strong>Super 10</strong> &middot; <strong>Super+ 16</strong> (270K/ped.)</span>
                             <span class="verdict-mode-note hidden" id="detail-sup-mode-note"></span>
                         </div>
                     </div>
@@ -370,7 +372,7 @@
         <pre class="toast-body hidden" id="toast-body"></pre>
     </div>
 
-    <script src="script.js?v=12"></script>
+    <script src="script.js?v=13"></script>
 </body>
 
 </html>

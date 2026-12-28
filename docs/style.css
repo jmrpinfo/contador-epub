@@ -569,6 +569,73 @@ h1 {
     font-variant-numeric: tabular-nums;
 }
 
+/* Supporter 3-tier status grid (8 / 10 / 16) */
+.sup-tiers-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.sup-tier-tile {
+    border-radius: 0.7rem;
+    padding: 0.5rem 0.55rem;
+    background-color: var(--surface-bg);
+    border: 1px solid var(--border-color);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.sup-tier-name {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+}
+
+.sup-tier-limit {
+    font-size: 0.66rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.sup-tier-status {
+    margin-top: 0.1rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.sup-tier-ok {
+    background-color: rgba(74, 222, 128, 0.1);
+    border-color: rgba(74, 222, 128, 0.42);
+}
+
+.sup-tier-ok .sup-tier-status {
+    color: #86efac;
+}
+
+.sup-tier-full {
+    background-color: rgba(251, 146, 60, 0.13);
+    border-color: rgba(251, 146, 60, 0.48);
+}
+
+.sup-tier-full .sup-tier-status {
+    color: #fdba74;
+}
+
+.sup-tier-over {
+    background-color: rgba(248, 113, 113, 0.14);
+    border-color: rgba(248, 113, 113, 0.52);
+}
+
+.sup-tier-over .sup-tier-status {
+    color: #fca5a5;
+}
+
 .verdict-explain {
     font-size: 0.84rem;
     color: #d1d5db;

@@ -295,6 +295,38 @@ document.addEventListener('DOMContentLoaded', () => {
             supModeNoteEl.classList.add('hidden');
         }
 
+        // Supporter 3-tier status (Apoiador 8 / Super Apoiador 10 / Super Apoiador+ 16)
+        const SUPPORTER_TIERS = [
+            { icon: '⭐', name: 'Apoiador', limit: 8 },
+            { icon: '🌟', name: 'Super Apoiador', limit: 10 },
+            { icon: '👑', name: 'Super Apoiador+', limit: 16 }
+        ];
+
+        const supCard = document.getElementById(`${prefix}-supporter-card`);
+        const supPillEl = document.getElementById(`${prefix}-sup-pill`);
+        const supTiersEl = document.getElementById(`${prefix}-sup-tiers`);
+
+        setBorderTierClass(supCard, '');
+        supPillEl.className = 'verdict-pill';
+
+        if (totalReq === 0) {
+            supPillEl.classList.add('verdict-pill-blue');
+            supPillEl.textContent = '0 PEDIDOS';
+        } else if (totalReq <= 8) {
+            supPillEl.classList.add('verdict-pill-blue');
+            supPillEl.textContent = totalReq === 8 ? '⭐ APOIADOR · COTA CHEIA' : '⭐ LIBERADO';
+        } else if (totalReq <= 10) {
+            supPillEl.classList.add('verdict-pill-orange');
+            supPillEl.textContent = totalReq === 10 ? '🌟 SUPER · COTA CHEIA' : '🌟 SUPER APOIADOR+';
+        } else if (totalReq <= 16) {
+            supPillEl.classList.add('verdict-pill-orange');
+            supPillEl.textContent = totalReq === 16 ? '👑 SUPER+ · COTA CHEIA' : '👑 SÓ SUPER APOIADOR+';
+        } else {
+            setBorderTierClass(supCard, 'border-tier-red');
+            supPillEl.classList.add('verdict-pill-red');
+            supPillEl.textContent = '🚫 EXCEDE TODOS';
+        }
+
         // Supporter ticket chips
         if (totalReq === 0) {
             ticketsEl.innerHTML = '<span class="stats-muted">Nenhum selecionado</span>';
@@ -304,22 +336,117 @@ document.addEventListener('DOMContentLoaded', () => {
             ticketsEl.innerHTML = `<span class="ticket-chip-count">🎫 × ${totalReq.toLocaleString('pt-BR')}</span>`;
         }
 
+        // Render 3 tier tiles
+        supTiersEl.innerHTML = SUPPORTER_TIERS.map(t => {
+            if (totalReq === 0) {
+                return `
+                    <div class="sup-tier-tile">
+                        <span class="sup-tier-name">${t.icon} ${t.name}</span>
+                        <span class="sup-tier-limit">até ${t.limit} pedidos</span>
+                        <span class="sup-tier-status stats-muted">0 / ${t.limit}</span>
+                    </div>
+                `;
+            }
+            if (totalReq < t.limit) {
+                const left = t.limit - totalReq;
+                return `
+                    <div class="sup-tier-tile sup-tier-ok">
+                        <span class="sup-tier-name">${t.icon} ${t.name}</span>
+                        <span class="sup-tier-limit">${totalReq} / ${t.limit} pedidos</span>
+                        <span class="sup-tier-status">✅ ${left === 1 ? 'sobra 1' : `sobram ${left}`}</span>
+                    </div>
+                `;
+            }
+            if (totalReq === t.limit) {
+                return `
+                    <div class="sup-tier-tile sup-tier-full">
+                        <span class="sup-tier-name">${t.icon} ${t.name}</span>
+                        <span class="sup-tier-limit">${totalReq} / ${t.limit} pedidos</span>
+                        <span class="sup-tier-status">✅ Cota cheia</span>
+                    </div>
+                `;
+            }
+            const over = totalReq - t.limit;
+            return `
+                <div class="sup-tier-tile sup-tier-over">
+                    <span class="sup-tier-name">${t.icon} ${t.name}</span>
+                    <span class="sup-tier-limit">${totalReq} / ${t.limit} pedidos</span>
+                    <span class="sup-tier-status">🚫 +${over} acima</span>
+                </div>
+            `;
+        }).join('');
+
         const overBooks = books.filter(b => b.words > SUPPORTER_REQUEST_WORD_LIMIT);
-        if (books.length === 0) {
-            supExplainEl.innerHTML = 'Marque ao menos um livro na lista abaixo para calcular seus pedidos.';
-        } else if (overBooks.length === 1 && books.length === 1) {
+        let overWordNote = '';
+        if (overBooks.length === 1 && books.length === 1) {
             const b = overBooks[0];
             const reqB = getSupporterRequests(b.words);
             const over = b.words - (reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT;
-            supExplainEl.innerHTML = `Este livro passa de ${((reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')} (+${over.toLocaleString('pt-BR')} pal.) e consome <strong class="word-tier-red">${formatSupporterRequests(reqB)}</strong> do seu limite diário.`;
+            overWordNote = `<li>• <strong class="word-tier-red">Livro +270K:</strong> passa de ${((reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')} (+${over.toLocaleString('pt-BR')} pal.) e conta como <strong class="word-tier-red">${formatSupporterRequests(reqB)}</strong>.</li>`;
         } else if (overBooks.length > 0) {
             const b = overBooks[0];
             const reqB = getSupporterRequests(b.words);
             const over = b.words - (reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT;
             const extraMsg = overBooks.length > 1 ? ` (e mais ${overBooks.length - 1} acima de 270K)` : '';
-            supExplainEl.innerHTML = `Este envio consome <strong>${formatSupporterRequests(totalReq)}</strong> do seu limite diário. O livro <strong>${escapeHtml(b.title)}</strong> passa de ${((reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')} (+${over.toLocaleString('pt-BR')} pal.) e conta como <strong class="word-tier-red">${formatSupporterRequests(reqB)}</strong>${extraMsg}.`;
+            overWordNote = `<li>• <strong class="word-tier-red">Livro +270K:</strong> <strong>${escapeHtml(b.title)}</strong> passa de ${((reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')} (+${over.toLocaleString('pt-BR')} pal.) e conta como <strong class="word-tier-red">${formatSupporterRequests(reqB)}</strong>${extraMsg}.</li>`;
+        }
+
+        if (books.length === 0) {
+            supExplainEl.innerHTML = 'Marque ao menos um livro na lista abaixo para calcular seus pedidos.';
+        } else if (totalReq < 8) {
+            supExplainEl.innerHTML = `
+                <strong class="word-tier-green">Liberado para todos os planos de Apoiador!</strong>
+                <ul class="verdict-reasons">
+                    <li>• <strong>${formatSupporterRequests(totalReq)} usados:</strong> cabe em <strong>Apoiador (8)</strong>, <strong>Super Apoiador (10)</strong> e <strong>Super Apoiador+ (16)</strong>.</li>
+                    ${overWordNote}
+                </ul>
+            `;
+        } else if (totalReq === 8) {
+            supExplainEl.innerHTML = `
+                <strong class="word-tier-orange">8 pedidos usados — cota cheia para Apoiador!</strong>
+                <ul class="verdict-reasons">
+                    <li>• <strong>⭐ Apoiador (8):</strong> <strong class="word-tier-orange">cota cheia</strong> (8 de 8 usados).</li>
+                    <li>• <strong>🌟 Super Apoiador (10)</strong> e <strong>👑 Super Apoiador+ (16):</strong> <strong class="word-tier-green">liberado</strong>.</li>
+                    ${overWordNote}
+                </ul>
+            `;
+        } else if (totalReq <= 10) {
+            const over8 = totalReq - 8;
+            const superStatus = totalReq === 10
+                ? '<strong class="word-tier-orange">cota cheia (10 de 10)</strong>'
+                : `<strong class="word-tier-green">liberado (sobra ${10 - totalReq})</strong>`;
+            supExplainEl.innerHTML = `
+                <strong class="word-tier-orange">${totalReq} pedidos usados:</strong>
+                <ul class="verdict-reasons">
+                    <li>• <strong class="word-tier-red">⭐ Apoiador (8):</strong> passou em <strong class="word-tier-red">+${over8} ${over8 === 1 ? 'pedido' : 'pedidos'}</strong> — precisa remover <strong>${over8} ${over8 === 1 ? 'pedido' : 'pedidos'}</strong> para caber.</li>
+                    <li>• <strong>🌟 Super Apoiador (10):</strong> ${superStatus} · <strong>👑 Super Apoiador+ (16):</strong> <strong class="word-tier-green">liberado</strong>.</li>
+                    ${overWordNote}
+                </ul>
+            `;
+        } else if (totalReq <= 16) {
+            const over8 = totalReq - 8;
+            const over10 = totalReq - 10;
+            const superPlusStatus = totalReq === 16
+                ? '<strong class="word-tier-orange">cota cheia (16 de 16)</strong>'
+                : `<strong class="word-tier-green">liberado (sobram ${16 - totalReq})</strong>`;
+            supExplainEl.innerHTML = `
+                <strong class="word-tier-orange">${totalReq} pedidos usados:</strong>
+                <ul class="verdict-reasons">
+                    <li>• <strong class="word-tier-red">⭐ Apoiador (8):</strong> remova <strong>${over8} pedidos</strong> · <strong class="word-tier-red">🌟 Super Apoiador (10):</strong> remova <strong>${over10} ${over10 === 1 ? 'pedido' : 'pedidos'}</strong>.</li>
+                    <li>• <strong>👑 Super Apoiador+ (16):</strong> ${superPlusStatus}.</li>
+                    ${overWordNote}
+                </ul>
+            `;
         } else {
-            supExplainEl.innerHTML = `Este envio consome <strong>${formatSupporterRequests(totalReq)}</strong> do seu limite diário — ${books.length === 1 ? 'dentro do limite de 270K (1 pedido).' : 'todos os livros selecionados estão dentro de 270K (1 pedido cada).'}`;
+            const over16 = totalReq - 16;
+            supExplainEl.innerHTML = `
+                <strong class="word-tier-red">🚫 ${totalReq} pedidos usados — excede todos os planos!</strong>
+                <ul class="verdict-reasons">
+                    <li>• Passou até do limite máximo (<strong>👑 Super Apoiador+ · 16</strong>) em <strong class="word-tier-red">+${over16} ${over16 === 1 ? 'pedido' : 'pedidos'}</strong>.</li>
+                    <li>• Remova pelo menos <strong>${over16} ${over16 === 1 ? 'pedido' : 'pedidos'}</strong> (desmarque livros abaixo) para enviar.</li>
+                    ${overWordNote}
+                </ul>
+            `;
         }
 
         return { nonSupAllowed, totalReq };
@@ -949,8 +1076,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 lines.push(`👤 Não Apoiador: ✅ ${ns.val} — ${ns.sub}`);
                 lines.push('👤 Apoiador: ⭐ Liberado (até 270K por pedido)');
             }
+        } else if (totalReq <= 8) {
+            lines.push('👤 Perfil: ⭐ EXCLUSIVO PARA APOIADOR (Apoiador 8 / Super 10 / Super+ 16)');
+        } else if (totalReq <= 10) {
+            lines.push(`👤 Perfil: 🌟 SUPER APOIADOR (10) ou 👑 SUPER APOIADOR+ (16) · ⚠️ Apoiador (8) passou em +${totalReq - 8}`);
+        } else if (totalReq <= 16) {
+            lines.push(`👤 Perfil: 👑 EXCLUSIVO SUPER APOIADOR+ (16) · ⚠️ Excede Apoiador (8) e Super Apoiador (10)`);
         } else {
-            lines.push('👤 Perfil: ⭐ EXCLUSIVO PARA APOIADOR');
+            lines.push(`👤 Perfil: 🚫 EXCEDE TODOS OS PLANOS (+${totalReq - 16} acima do limite máximo de 16 pedidos)`);
         }
         lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
