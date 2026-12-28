@@ -396,16 +396,19 @@ document.addEventListener('DOMContentLoaded', () => {
             supExplainEl.innerHTML = `
                 <strong class="word-tier-green">Liberado para todos os planos de Apoiador!</strong>
                 <ul class="verdict-reasons">
-                    <li>• <strong>${formatSupporterRequests(totalReq)} usados:</strong> cabe em <strong>Apoiador (8)</strong>, <strong>Super Apoiador (10)</strong> e <strong>Super Apoiador+ (16)</strong>.</li>
+                    <li>• <strong>⭐ Apoiador (8):</strong> <strong class="word-tier-green">liberado</strong> (${totalReq} de 8 usados).</li>
+                    <li>• <strong>🌟 Super Apoiador (10):</strong> <strong class="word-tier-green">liberado</strong> (${totalReq} de 10 usados).</li>
+                    <li>• <strong>👑 Super Apoiador+ (16):</strong> <strong class="word-tier-green">liberado</strong> (${totalReq} de 16 usados).</li>
                     ${overWordNote}
                 </ul>
             `;
         } else if (totalReq === 8) {
             supExplainEl.innerHTML = `
-                <strong class="word-tier-orange">8 pedidos usados — cota cheia para Apoiador!</strong>
+                <strong class="word-tier-orange">8 pedidos usados:</strong>
                 <ul class="verdict-reasons">
                     <li>• <strong>⭐ Apoiador (8):</strong> <strong class="word-tier-orange">cota cheia</strong> (8 de 8 usados).</li>
-                    <li>• <strong>🌟 Super Apoiador (10)</strong> e <strong>👑 Super Apoiador+ (16):</strong> <strong class="word-tier-green">liberado</strong>.</li>
+                    <li>• <strong>🌟 Super Apoiador (10):</strong> <strong class="word-tier-green">liberado</strong> (sobram 2).</li>
+                    <li>• <strong>👑 Super Apoiador+ (16):</strong> <strong class="word-tier-green">liberado</strong> (sobram 8).</li>
                     ${overWordNote}
                 </ul>
             `;
@@ -418,7 +421,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <strong class="word-tier-orange">${totalReq} pedidos usados:</strong>
                 <ul class="verdict-reasons">
                     <li>• <strong class="word-tier-red">⭐ Apoiador (8):</strong> passou em <strong class="word-tier-red">+${over8} ${over8 === 1 ? 'pedido' : 'pedidos'}</strong> — precisa remover <strong>${over8} ${over8 === 1 ? 'pedido' : 'pedidos'}</strong> para caber.</li>
-                    <li>• <strong>🌟 Super Apoiador (10):</strong> ${superStatus} · <strong>👑 Super Apoiador+ (16):</strong> <strong class="word-tier-green">liberado</strong>.</li>
+                    <li>• <strong>🌟 Super Apoiador (10):</strong> ${superStatus}.</li>
+                    <li>• <strong>👑 Super Apoiador+ (16):</strong> <strong class="word-tier-green">liberado (sobram ${16 - totalReq})</strong>.</li>
                     ${overWordNote}
                 </ul>
             `;
@@ -427,11 +431,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const over10 = totalReq - 10;
             const superPlusStatus = totalReq === 16
                 ? '<strong class="word-tier-orange">cota cheia (16 de 16)</strong>'
-                : `<strong class="word-tier-green">liberado (sobram ${16 - totalReq})</strong>`;
+                : `<strong class="word-tier-green">liberado (${16 - totalReq === 1 ? 'sobra 1' : `sobram ${16 - totalReq}`})</strong>`;
             supExplainEl.innerHTML = `
                 <strong class="word-tier-orange">${totalReq} pedidos usados:</strong>
                 <ul class="verdict-reasons">
-                    <li>• <strong class="word-tier-red">⭐ Apoiador (8):</strong> remova <strong>${over8} pedidos</strong> · <strong class="word-tier-red">🌟 Super Apoiador (10):</strong> remova <strong>${over10} ${over10 === 1 ? 'pedido' : 'pedidos'}</strong>.</li>
+                    <li>• <strong class="word-tier-red">⭐ Apoiador (8):</strong> passou em <strong class="word-tier-red">+${over8} pedidos</strong> — precisa remover <strong>${over8} pedidos</strong>.</li>
+                    <li>• <strong class="word-tier-red">🌟 Super Apoiador (10):</strong> passou em <strong class="word-tier-red">+${over10} ${over10 === 1 ? 'pedido' : 'pedidos'}</strong> — precisa remover <strong>${over10} ${over10 === 1 ? 'pedido' : 'pedidos'}</strong>.</li>
                     <li>• <strong>👑 Super Apoiador+ (16):</strong> ${superPlusStatus}.</li>
                     ${overWordNote}
                 </ul>
@@ -441,8 +446,9 @@ document.addEventListener('DOMContentLoaded', () => {
             supExplainEl.innerHTML = `
                 <strong class="word-tier-red">🚫 ${totalReq} pedidos usados — excede todos os planos!</strong>
                 <ul class="verdict-reasons">
-                    <li>• Passou até do limite máximo (<strong>👑 Super Apoiador+ · 16</strong>) em <strong class="word-tier-red">+${over16} ${over16 === 1 ? 'pedido' : 'pedidos'}</strong>.</li>
-                    <li>• Remova pelo menos <strong>${over16} ${over16 === 1 ? 'pedido' : 'pedidos'}</strong> (desmarque livros abaixo) para enviar.</li>
+                    <li>• <strong class="word-tier-red">⭐ Apoiador (8):</strong> passou em <strong class="word-tier-red">+${totalReq - 8} pedidos</strong>.</li>
+                    <li>• <strong class="word-tier-red">🌟 Super Apoiador (10):</strong> passou em <strong class="word-tier-red">+${totalReq - 10} pedidos</strong>.</li>
+                    <li>• <strong class="word-tier-red">👑 Super Apoiador+ (16):</strong> passou em <strong class="word-tier-red">+${over16} ${over16 === 1 ? 'pedido' : 'pedidos'}</strong> — remova pelo menos <strong>${over16} ${over16 === 1 ? 'pedido' : 'pedidos'}</strong> para enviar.</li>
                     ${overWordNote}
                 </ul>
             `;
