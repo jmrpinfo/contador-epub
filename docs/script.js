@@ -235,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const reasons = [];
             if (books.length >= 3) {
                 reasons.push(
-                    `• <strong>Quantidade:</strong> Não Apoiador pode mandar no máximo <strong>2 verdes</strong> ou <strong>1 laranja</strong>.`
+                    `• <strong>Quantidade:</strong> Não Apoiador pode mandar no máximo <strong class="word-tier-green">2 verdes</strong> ou <strong class="word-tier-orange">1 laranja</strong>.`
                 );
             }
             if (reds.length > 0) {
@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (oranges.length > 0) {
                 reasons.push(
-                    `• <strong class="word-tier-orange">🟠 Laranja (135K–270K):</strong> 1 livro laranja ocupa <strong>as 2 vagas do dia</strong> (não pode mandar outro junto).`
+                    `• <strong class="word-tier-orange">🟠 Laranja (135K–270K):</strong> <strong class="word-tier-orange">1 livro laranja</strong> ocupa <strong>as 2 vagas do dia</strong> (não pode mandar outro junto).`
                 );
             }
 
@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
             slotsEl.innerHTML = `
                 <div class="slot-bar slot-bar-orange">🟠 1 livro laranja ocupa as 2 vagas do dia (cota completa)</div>
             `;
-            nonSupExplainEl.innerHTML = '<strong class="word-tier-orange">Pode enviar!</strong> Como é <strong>laranja</strong> (135K a 270K), este livro sozinho já usa <strong>toda a sua cota do dia</strong> — não dá para mandar outro livro junto.';
+            nonSupExplainEl.innerHTML = '<strong class="word-tier-orange">Pode enviar!</strong> Como é <strong class="word-tier-orange">laranja</strong> (135K a 270K), este livro sozinho já usa <strong>toda a sua cota do dia</strong> — não dá para mandar outro livro junto.';
         } else if (greens.length === 2) {
             setBorderTierClass(nonSupCard, 'border-tier-green');
             pillEl.classList.add('verdict-pill-green');
@@ -274,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="slot-bar slot-bar-green">🟢 Vaga 1 usada</div>
                 <div class="slot-bar slot-bar-green">🟢 Vaga 2 usada</div>
             `;
-            nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Pode enviar!</strong> Sua cota do dia está <strong>completa</strong> (2 de 2 livros verdes).';
+            nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Pode enviar!</strong> Sua cota do dia está <strong>completa</strong> (<strong class="word-tier-green">2 de 2 livros verdes</strong>).';
         } else {
             setBorderTierClass(nonSupCard, 'border-tier-green');
             pillEl.classList.add('verdict-pill-green');
@@ -285,7 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="slot-bar slot-bar-green">🟢 Vaga 1 usada</div>
                 <div class="slot-bar slot-bar-free">➕ Vaga 2 livre (≤135K)</div>
             `;
-            nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Pode enviar!</strong> Você ainda pode mandar <strong>+1 livro verde</strong> (até 135K palavras) hoje.';
+            nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Pode enviar!</strong> Você ainda pode mandar <strong class="word-tier-green">+1 livro verde</strong> (até 135K palavras) hoje.';
         }
 
         if (!nonSupAllowed) {

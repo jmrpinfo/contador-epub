@@ -1163,21 +1163,21 @@ h1 {
 .kpi-card .value.word-tier-green,
 .summary-item .value.word-tier-green,
 .library-table tfoot td.word-tier-green {
-    color: var(--success-color);
+    color: var(--success-color) !important;
 }
 
 .word-tier-orange,
 .kpi-card .value.word-tier-orange,
 .summary-item .value.word-tier-orange,
 .library-table tfoot td.word-tier-orange {
-    color: var(--warning-color);
+    color: var(--warning-color) !important;
 }
 
 .word-tier-red,
 .kpi-card .value.word-tier-red,
 .summary-item .value.word-tier-red,
 .library-table tfoot td.word-tier-red {
-    color: var(--error-color);
+    color: var(--error-color) !important;
 }
 
 .border-tier-green {

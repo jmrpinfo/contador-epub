@@ -8,7 +8,7 @@
     <meta name="description"
         content="Contador de palavras em arquivos EPUB rápido, local e seguro da M Traduções. Analise seus livros capítulo por capítulo sem enviar arquivos para nenhum servidor.">
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="style.css?v=12">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -92,7 +92,7 @@
                             <p class="verdict-explain" id="library-nonsup-explain"></p>
                         </div>
                         <div class="verdict-footer">
-                            <span>Regra: 2 verdes (&le;135K) ou 1 laranja (&le;270K)</span>
+                            <span>Regra: <strong class="word-tier-green">2 verdes</strong> (&le;135K) ou <strong class="word-tier-orange">1 laranja</strong> (&le;270K)</span>
                         </div>
                     </div>
 
@@ -243,7 +243,7 @@
                             <p class="verdict-explain" id="detail-nonsup-explain"></p>
                         </div>
                         <div class="verdict-footer">
-                            <span>Regra: 2 verdes (&le;135K) ou 1 laranja (&le;270K)</span>
+                            <span>Regra: <strong class="word-tier-green">2 verdes</strong> (&le;135K) ou <strong class="word-tier-orange">1 laranja</strong> (&le;270K)</span>
                         </div>
                     </div>
 
@@ -333,7 +333,7 @@
                             <span class="guide-color-name word-tier-green">🟢 Verde</span>
                             <span class="guide-range">até 135K</span>
                         </div>
-                        <p class="guide-line"><strong>Não Apoiador:</strong> pode mandar até <strong>2 livros verdes</strong> (1 vaga cada).</p>
+                        <p class="guide-line"><strong>Não Apoiador:</strong> pode mandar até <strong class="word-tier-green">2 livros verdes</strong> (1 vaga cada).</p>
                         <p class="guide-line guide-line-sup"><strong>Apoiador:</strong> 1 pedido.</p>
                     </div>
                     <div class="guide-card guide-card-orange">
@@ -341,7 +341,7 @@
                             <span class="guide-color-name word-tier-orange">🟠 Laranja</span>
                             <span class="guide-range">135K a 270K</span>
                         </div>
-                        <p class="guide-line"><strong>Não Apoiador:</strong> apenas <strong>1 livro</strong> (ocupa as 2 vagas · cota cheia).</p>
+                        <p class="guide-line"><strong>Não Apoiador:</strong> apenas <strong class="word-tier-orange">1 livro laranja</strong> (ocupa as 2 vagas · cota cheia).</p>
                         <p class="guide-line guide-line-sup"><strong>Apoiador:</strong> 1 pedido.</p>
                     </div>
                     <div class="guide-card guide-card-red">
@@ -349,7 +349,7 @@
                             <span class="guide-color-name word-tier-red">🔴 Vermelho</span>
                             <span class="guide-range">acima de 270K</span>
                         </div>
-                        <p class="guide-line"><strong>Não Apoiador:</strong> <span class="word-tier-red"><strong>não permitido</strong></span>.</p>
+                        <p class="guide-line"><strong>Não Apoiador:</strong> <strong class="word-tier-red">não permitido</strong>.</p>
                         <p class="guide-line guide-line-sup"><strong>Apoiador:</strong> 2+ pedidos (1 a cada 270K).</p>
                     </div>
                 </div>
@@ -370,7 +370,7 @@
         <pre class="toast-body hidden" id="toast-body"></pre>
     </div>
 
-    <script src="script.js?v=11"></script>
+    <script src="script.js?v=12"></script>
 </body>
 
 </html>
