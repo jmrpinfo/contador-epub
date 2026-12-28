@@ -62,6 +62,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return {
                 className: 'word-tier-green',
                 borderClass: 'border-tier-green',
+                pillClass: 'tier-pill-green',
+                name: 'Verde',
+                range: '≤ 135K',
                 shortLabel: 'Até 135K',
                 label: 'Até 135K palavras',
                 dot: '🟢'
@@ -71,6 +74,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return {
                 className: 'word-tier-orange',
                 borderClass: 'border-tier-orange',
+                pillClass: 'tier-pill-orange',
+                name: 'Laranja',
+                range: '135K–270K',
                 shortLabel: '135K a 270K',
                 label: 'De 135K a 270K palavras',
                 dot: '🟠'
@@ -79,6 +85,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return {
             className: 'word-tier-red',
             borderClass: 'border-tier-red',
+            pillClass: 'tier-pill-red',
+            name: 'Vermelho',
+            range: '+270K',
             shortLabel: 'Acima de 270K',
             label: 'Acima de 270K palavras',
             dot: '🔴'
@@ -137,6 +146,130 @@ document.addEventListener('DOMContentLoaded', () => {
             return { val: '2 / 2', sub: 'Permitido · 2 verdes (cota cheia)', colorClass: 'word-tier-green', borderClass: 'border-tier-green' };
         }
         return { val: '1 / 2', sub: 'Permitido · cabe +1 verde (≤135K)', colorClass: 'word-tier-green', borderClass: 'border-tier-green' };
+    }
+
+    function renderVerdictPanel(prefix, books) {
+        const grid = document.getElementById(`${prefix}-verdict-grid`);
+        const nonSupCard = document.getElementById(`${prefix}-non-supporter-card`);
+        const pillEl = document.getElementById(`${prefix}-nonsup-pill`);
+        const slotLabelEl = document.getElementById(`${prefix}-nonsup-slot-label`);
+        const slotsEl = document.getElementById(`${prefix}-nonsup-slots`);
+        const nonSupExplainEl = document.getElementById(`${prefix}-nonsup-explain`);
+        const ticketsEl = document.getElementById(`${prefix}-sup-tickets`);
+        const supExplainEl = document.getElementById(`${prefix}-sup-explain`);
+        const supModeNoteEl = document.getElementById(`${prefix}-sup-mode-note`);
+
+        const totalReq = books.reduce((sum, b) => sum + getSupporterRequests(b.words), 0);
+        const showNonSup = books.length <= 2 && totalReq <= 2;
+
+        nonSupCard.classList.toggle('hidden', !showNonSup);
+        grid.classList.toggle('verdict-grid-2', showNonSup);
+        grid.classList.toggle('verdict-grid-1', !showNonSup);
+
+        if (showNonSup) {
+            supModeNoteEl.classList.add('hidden');
+            const greens = books.filter(b => b.words <= WORD_TIER_GREEN_MAX);
+            const oranges = books.filter(b => b.words > WORD_TIER_GREEN_MAX && b.words <= WORD_TIER_ORANGE_MAX);
+            const reds = books.filter(b => b.words > WORD_TIER_ORANGE_MAX);
+
+            pillEl.className = 'verdict-pill';
+            setBorderTierClass(nonSupCard, '');
+
+            if (books.length === 0) {
+                pillEl.textContent = '0 / 2 VAGAS';
+                slotLabelEl.textContent = '0 de 2 usadas';
+                slotsEl.className = 'slots-grid slots-grid-2';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-empty">⬜ Vaga 1 livre</div>
+                    <div class="slot-bar slot-bar-empty">⬜ Vaga 2 livre</div>
+                `;
+                nonSupExplainEl.innerHTML = 'Selecione um livro na lista abaixo para ver se cabe na cota de <strong>Não Apoiador</strong>.';
+            } else if (reds.length > 0) {
+                setBorderTierClass(nonSupCard, 'border-tier-red');
+                pillEl.classList.add('verdict-pill-red');
+                pillEl.textContent = '🚫 SÓ APOIADOR';
+                slotLabelEl.textContent = 'Acima do limite';
+                slotsEl.className = 'slots-grid slots-grid-1';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-red">🔴 Livro acima de 270K palavras — exclusivo para Apoiadores</div>
+                `;
+                nonSupExplainEl.innerHTML = '<strong class="word-tier-red">Não pode enviar como Não Apoiador.</strong> Livros vermelhos (mais de 270K palavras) só são aceitos para <strong>Apoiadores</strong>.';
+            } else if (oranges.length > 1 || (oranges.length === 1 && greens.length > 0)) {
+                setBorderTierClass(nonSupCard, 'border-tier-red');
+                pillEl.classList.add('verdict-pill-red');
+                pillEl.textContent = '🚫 EXCEDE A COTA';
+                slotLabelEl.textContent = 'Passou das 2 vagas';
+                slotsEl.className = 'slots-grid slots-grid-1';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-red">⚠️ 1 livro laranja já ocupa as 2 vagas — não cabe outro livro junto</div>
+                `;
+                nonSupExplainEl.innerHTML = '<strong class="word-tier-red">Não pode enviar tudo junto.</strong> Como você incluiu um livro <strong>laranja</strong>, ele sozinho já usa toda a sua cota do dia. Desmarque 1 livro na lista abaixo.';
+            } else if (oranges.length === 1) {
+                setBorderTierClass(nonSupCard, 'border-tier-orange');
+                pillEl.classList.add('verdict-pill-orange');
+                pillEl.textContent = '✅ PODE ENVIAR · COTA CHEIA';
+                slotLabelEl.textContent = '2 de 2 usadas (1 laranja)';
+                slotsEl.className = 'slots-grid slots-grid-1';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-orange">🟠 1 livro laranja ocupa as 2 vagas do dia (cota completa)</div>
+                `;
+                nonSupExplainEl.innerHTML = '<strong class="word-tier-orange">Envio permitido!</strong> Este livro está na faixa laranja (135K a 270K), então ele <strong>usa toda a sua cota de hoje</strong> — não dá para mandar outro livro junto.';
+            } else if (greens.length === 2) {
+                setBorderTierClass(nonSupCard, 'border-tier-green');
+                pillEl.classList.add('verdict-pill-green');
+                pillEl.textContent = '✅ PODE ENVIAR · COTA CHEIA';
+                slotLabelEl.textContent = '2 de 2 usadas';
+                slotsEl.className = 'slots-grid slots-grid-2';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-green">🟢 Vaga 1 usada</div>
+                    <div class="slot-bar slot-bar-green">🟢 Vaga 2 usada</div>
+                `;
+                nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Envio permitido!</strong> Você preencheu suas <strong>2 vagas verdes</strong> do dia (cota completa).';
+            } else {
+                setBorderTierClass(nonSupCard, 'border-tier-green');
+                pillEl.classList.add('verdict-pill-green');
+                pillEl.textContent = '✅ PODE ENVIAR';
+                slotLabelEl.textContent = '1 de 2 usadas';
+                slotsEl.className = 'slots-grid slots-grid-2';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-green">🟢 Vaga 1 usada</div>
+                    <div class="slot-bar slot-bar-free">➕ Vaga 2 livre (≤135K)</div>
+                `;
+                nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Envio permitido!</strong> Você ainda tem espaço para mandar <strong>+1 livro verde</strong> (até 135K palavras) hoje.';
+            }
+        } else {
+            supModeNoteEl.textContent = `Exclusivo para Apoiador (${books.length} ${books.length === 1 ? 'livro' : 'livros'} · ${formatSupporterRequests(totalReq)})`;
+            supModeNoteEl.classList.remove('hidden');
+        }
+
+        // Supporter ticket chips
+        if (totalReq === 0) {
+            ticketsEl.innerHTML = '<span class="stats-muted">Nenhum selecionado</span>';
+        } else if (totalReq <= 8) {
+            ticketsEl.innerHTML = Array.from({ length: totalReq }, () => '<span class="ticket-chip" aria-hidden="true">🎫</span>').join('');
+        } else {
+            ticketsEl.innerHTML = `<span class="ticket-chip-count">🎫 × ${totalReq.toLocaleString('pt-BR')}</span>`;
+        }
+
+        const overBooks = books.filter(b => b.words > SUPPORTER_REQUEST_WORD_LIMIT);
+        if (books.length === 0) {
+            supExplainEl.innerHTML = 'Marque ao menos um livro na lista abaixo para calcular seus pedidos.';
+        } else if (overBooks.length === 1 && books.length === 1) {
+            const b = overBooks[0];
+            const reqB = getSupporterRequests(b.words);
+            const over = b.words - (reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT;
+            supExplainEl.innerHTML = `Este livro passa de ${((reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')} (+${over.toLocaleString('pt-BR')} pal.) e consome <strong class="word-tier-red">${formatSupporterRequests(reqB)}</strong> do seu limite diário.`;
+        } else if (overBooks.length > 0) {
+            const b = overBooks[0];
+            const reqB = getSupporterRequests(b.words);
+            const over = b.words - (reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT;
+            const extraMsg = overBooks.length > 1 ? ` (e mais ${overBooks.length - 1} acima de 270K)` : '';
+            supExplainEl.innerHTML = `Este envio consome <strong>${formatSupporterRequests(totalReq)}</strong> do seu limite diário. O livro <strong>${escapeHtml(b.title)}</strong> passa de ${((reqB - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')} (+${over.toLocaleString('pt-BR')} pal.) e conta como <strong class="word-tier-red">${formatSupporterRequests(reqB)}</strong>${extraMsg}.`;
+        } else {
+            supExplainEl.innerHTML = `Este envio consome <strong>${formatSupporterRequests(totalReq)}</strong> do seu limite diário — ${books.length === 1 ? 'dentro do limite de 270K (1 pedido).' : 'todos os livros selecionados estão dentro de 270K (1 pedido cada).'}`;
+        }
+
+        return { showNonSup, totalReq };
     }
 
     function showToast(title, body = '') {
@@ -488,11 +621,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const tier = getWordTier(words);
                 const extraOver = requests > 1 ? words - (requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT : 0;
                 const reqSub = requests > 1
-                    ? `<span class="cell-subtext">+${extraOver.toLocaleString('pt-BR')} acima de ${((requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')}</span>`
-                    : '';
+                    ? `<span class="cell-subtext word-tier-red">+${extraOver.toLocaleString('pt-BR')} acima de ${((requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')}</span>`
+                    : `<span class="cell-subtext">1 pedido normal</span>`;
                 const dupBadge = dup
                     ? `<div><span class="duplicate-badge" title="${escapeHtml(dup.reason)}">🔁 REPETIDO · igual ao #${dup.ofNumber}</span></div>`
                     : '';
+                const tierPillHtml = dup
+                    ? `<span class="tier-pill tier-pill-red">🔴 Repetido</span>`
+                    : `<span class="tier-pill ${tier.pillClass}">${tier.dot} ${tier.name} (${tier.range})</span>`;
 
                 tr.innerHTML = `
                     <td class="col-checkbox" data-cb-cell="1">
@@ -505,8 +641,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     </td>
                     <td>${escapeHtml(r.bookAuthor || '')}</td>
                     <td class="text-right word-count-cell ${dup ? 'word-tier-red' : tier.className}">
-                        ${words.toLocaleString('pt-BR')}
-                        <span class="cell-subtext">${dup ? 'Repetido' : tier.shortLabel}</span>
+                        <div>${words.toLocaleString('pt-BR')}</div>
+                        ${tierPillHtml}
                     </td>
                     <td class="text-right supporter-requests-cell">
                         ${formatSupporterRequests(requests)}
@@ -546,14 +682,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('library-total-chapters').textContent = totalChapters.toLocaleString('pt-BR');
         document.getElementById('library-total-time').textContent = formatReadingTime(Math.ceil(totalWords / wpm));
 
-        // Top KPI cards + Smart Non-Supporter card
-        const showNonSupporter = selectedEntries.length <= 2 && totalRequests <= 2;
-        const kpiGrid = document.getElementById('library-kpi-grid');
-        const nonSupCard = document.getElementById('library-non-supporter-card');
-        nonSupCard.classList.toggle('hidden', !showNonSupporter);
-        kpiGrid.classList.toggle('kpi-grid-4', showNonSupporter);
-        kpiGrid.classList.toggle('kpi-grid-3', !showNonSupporter);
-
+        // Top compact stats strip
+        document.getElementById('library-stat-books').textContent = `${selectedEntries.length}`;
         const kpiWordsEl = document.getElementById('library-kpi-words');
         kpiWordsEl.textContent = totalWords.toLocaleString('pt-BR');
         if (selectedEntries.length > 0) {
@@ -561,23 +691,19 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             setTierClass(kpiWordsEl, '');
         }
-        document.getElementById('library-kpi-pages').textContent = `~${estimatePages(totalWords).toLocaleString('pt-BR')} páginas`;
+        document.getElementById('library-kpi-pages').textContent = `(~${estimatePages(totalWords).toLocaleString('pt-BR')} págs.)`;
         document.getElementById('library-kpi-requests').textContent = formatSupporterRequests(totalRequests);
-        document.getElementById('library-kpi-time').textContent = formatReadingTime(Math.ceil(totalWords / wpm));
-        document.getElementById('library-kpi-books-sub').textContent =
-            `${selectedEntries.length} ${selectedEntries.length === 1 ? 'livro' : 'livros'} · ${wpm} ppm`;
+        document.getElementById('library-kpi-time').textContent = `Leitura: ${formatReadingTime(Math.ceil(totalWords / wpm))} · ${wpm} ppm`;
 
-        if (showNonSupporter) {
-            const ns = evaluateNonSupporter(selectedEntries.map(e => e.results.totalWords));
-            const valEl = document.getElementById('library-kpi-nonsup-val');
-            valEl.textContent = ns.val;
-            setTierClass(valEl, ns.colorClass);
-            setBorderTierClass(nonSupCard, ns.borderClass);
-            document.getElementById('library-kpi-nonsup-sub').textContent = ns.sub;
-        }
+        // Didactic 2-Card Verdict Panel
+        const verdictBooks = selectedEntries.map(e => ({
+            title: e.results.bookTitle || e.results.fileName,
+            words: e.results.totalWords
+        }));
+        const { showNonSup } = renderVerdictPanel('library', verdictBooks);
 
-        document.getElementById('library-smart-hint').textContent = showNonSupporter
-            ? 'Até 2 pedidos: exibindo consumo de Não Apoiador e Apoiador'
+        document.getElementById('library-smart-hint').textContent = showNonSup
+            ? 'Até 2 pedidos: exibindo veredito de Não Apoiador e Apoiador'
             : `${formatSupporterRequests(totalRequests)} (${selectedEntries.length} ${selectedEntries.length === 1 ? 'livro' : 'livros'}): exibindo somente consumo de Apoiador`;
     }
 
@@ -656,39 +782,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const totalWordsEl = document.getElementById('total-words');
         const totalPagesEl = document.getElementById('total-pages');
         const totalRequestsEl = document.getElementById('total-requests');
-        const detailRequestsSubEl = document.getElementById('detail-requests-sub');
         const badgeEl = document.getElementById('word-tier-badge');
-        const detailNonSupCard = document.getElementById('detail-non-supporter-card');
-        const detailNonSupVal = document.getElementById('detail-nonsup-val');
-        const detailNonSupSub = document.getElementById('detail-nonsup-sub');
 
         const words = results.totalWords;
         const tier = applyWordTierClass(totalWordsEl, words);
         const requests = getSupporterRequests(words);
 
         applyWordTierClass(badgeEl, words);
-        badgeEl.textContent = tier.label;
+        badgeEl.textContent = `${tier.dot} ${tier.name} (${tier.range})`;
         badgeEl.classList.remove('hidden');
-        totalPagesEl.textContent = `~${estimatePages(words).toLocaleString('pt-BR')} páginas`;
+        totalPagesEl.textContent = `(~${estimatePages(words).toLocaleString('pt-BR')} págs.)`;
         totalRequestsEl.textContent = formatSupporterRequests(requests);
 
-        if (requests > 1) {
-            const extraOver = words - (requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT;
-            detailRequestsSubEl.textContent = `+${extraOver.toLocaleString('pt-BR')} acima de ${((requests - 1) * SUPPORTER_REQUEST_WORD_LIMIT).toLocaleString('pt-BR')}`;
-        } else {
-            detailRequestsSubEl.textContent = 'até 270K / pedido';
-        }
-
-        // Smart Non-Supporter card on detail view (shown only when <= 2 requests)
-        const showNonSup = requests <= 2;
-        detailNonSupCard.classList.toggle('hidden', !showNonSup);
-        if (showNonSup) {
-            const ns = evaluateNonSupporter([words]);
-            detailNonSupVal.textContent = ns.val;
-            setTierClass(detailNonSupVal, ns.colorClass);
-            setBorderTierClass(detailNonSupCard, ns.borderClass);
-            detailNonSupSub.textContent = ns.sub;
-        }
+        renderVerdictPanel('detail', [{
+            title: results.bookTitle || results.fileName || 'Livro',
+            words
+        }]);
 
         // Visual range gauge (0 -> 540K+)
         const gaugeNote = document.getElementById('detail-gauge-note');
@@ -709,7 +818,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateReadingTime() {
         if (!currentResults) return;
         readingTimeEl.textContent = formatReadingTime(Math.ceil(currentResults.totalWords / wpm));
-        readingTimeLabel.textContent = `Tempo de leitura (${wpm} ppm)`;
+        readingTimeLabel.textContent = `Leitura (${wpm} ppm):`;
     }
 
     function formatReadingTime(minutes) {

@@ -8,7 +8,7 @@
     <meta name="description"
         content="Contador de palavras em arquivos EPUB rápido, local e seguro da M Traduções. Analise seus livros capítulo por capítulo sem enviar arquivos para nenhum servidor.">
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="style.css?v=8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -60,26 +60,64 @@
             <section class="library-section hidden" id="library-section">
                 <button type="button" class="back-link" id="library-back-link">&larr; Escolher outros livros</button>
 
-                <div class="kpi-grid kpi-grid-4" id="library-kpi-grid">
-                    <div class="kpi-card">
-                        <span class="label">Total de palavras</span>
-                        <span class="value" id="library-kpi-words">0</span>
-                        <span class="summary-sublabel" id="library-kpi-pages">~0 páginas</span>
+                <div class="stats-strip" id="library-stats-strip">
+                    <div class="stats-strip-left">
+                        <span class="stats-item">Livros selecionados: <strong id="library-stat-books">0</strong></span>
+                        <span class="stats-sep" aria-hidden="true">&bull;</span>
+                        <span class="stats-item">
+                            Total: <strong id="library-kpi-words">0</strong> palavras
+                            <span class="stats-muted" id="library-kpi-pages">(~0 págs.)</span>
+                        </span>
                     </div>
-                    <div class="kpi-card kpi-card-nonsup" id="library-non-supporter-card">
-                        <span class="label">Não Apoiador</span>
-                        <span class="value" id="library-kpi-nonsup-val">0 / 2</span>
-                        <span class="summary-sublabel" id="library-kpi-nonsup-sub">até 2 verdes ou 1 laranja</span>
+                    <span class="stats-item stats-muted" id="library-kpi-time">Leitura: 0min</span>
+                </div>
+
+                <div class="verdict-grid verdict-grid-2" id="library-verdict-grid">
+                    <div class="verdict-card verdict-card-nonsup" id="library-non-supporter-card">
+                        <div class="verdict-body">
+                            <div class="verdict-head">
+                                <div>
+                                    <span class="verdict-eyebrow">Se você é</span>
+                                    <h3 class="verdict-title">👤 Não Apoiador</h3>
+                                </div>
+                                <span class="verdict-pill" id="library-nonsup-pill">0 / 2 VAGAS</span>
+                            </div>
+                            <div class="slots-block">
+                                <div class="slots-meta">
+                                    <span>Sua cota diária (2 vagas)</span>
+                                    <strong id="library-nonsup-slot-label">0 de 2 usadas</strong>
+                                </div>
+                                <div class="slots-grid slots-grid-2" id="library-nonsup-slots"></div>
+                            </div>
+                            <p class="verdict-explain" id="library-nonsup-explain"></p>
+                        </div>
+                        <div class="verdict-footer">
+                            <span>Regra: 2 verdes (&le;135K) ou 1 laranja (&le;270K)</span>
+                        </div>
                     </div>
-                    <div class="kpi-card kpi-card-supporter">
-                        <span class="label label-accent">Pedidos (Apoiador)</span>
-                        <span class="value supporter-requests-value" id="library-kpi-requests">0 pedidos</span>
-                        <span class="summary-sublabel">até 270K / pedido</span>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="label">Tempo de leitura</span>
-                        <span class="value" id="library-kpi-time">0min</span>
-                        <span class="summary-sublabel" id="library-kpi-books-sub">0 livros · 250 ppm</span>
+
+                    <div class="verdict-card verdict-card-supporter">
+                        <div class="verdict-body">
+                            <div class="verdict-head">
+                                <div>
+                                    <span class="verdict-eyebrow verdict-eyebrow-accent">Se você é</span>
+                                    <h3 class="verdict-title">⭐ Apoiador</h3>
+                                </div>
+                                <span class="verdict-pill verdict-pill-blue">⭐ LIBERADO</span>
+                            </div>
+                            <div class="supporter-ticket-box">
+                                <div>
+                                    <span class="ticket-box-label">Consumo deste envio</span>
+                                    <div class="ticket-box-value" id="library-kpi-requests">0 pedidos</div>
+                                </div>
+                                <div class="ticket-chips" id="library-sup-tickets"></div>
+                            </div>
+                            <p class="verdict-explain verdict-explain-plain" id="library-sup-explain"></p>
+                        </div>
+                        <div class="verdict-footer">
+                            <span>Regra: cada pedido vale até <strong>270K palavras</strong></span>
+                            <span class="verdict-mode-note hidden" id="library-sup-mode-note"></span>
+                        </div>
                     </div>
                 </div>
 
@@ -164,35 +202,72 @@
                     <div class="duplicate-detail-badge hidden" id="detail-duplicate-badge"></div>
                 </div>
 
-                <div class="summary-card" id="detail-summary-card">
-                    <div class="summary-item">
-                        <span class="label">Total de palavras</span>
-                        <span class="value" id="total-words">0</span>
-                        <span class="word-tier-badge hidden" id="word-tier-badge"></span>
-                        <span class="summary-sublabel" id="total-pages">~0 páginas</span>
+                <div class="stats-strip stats-strip-detail">
+                    <div class="stats-strip-left">
+                        <span class="stats-item">
+                            Palavras: <strong id="total-words">0</strong>
+                            <span class="word-tier-badge hidden" id="word-tier-badge"></span>
+                            <span class="stats-muted" id="total-pages">(~0 págs.)</span>
+                        </span>
+                        <span class="stats-sep" aria-hidden="true">&bull;</span>
+                        <span class="stats-item">Capítulos: <strong id="total-chapters">0</strong></span>
                     </div>
-                    <div class="summary-item summary-item-nonsup" id="detail-non-supporter-card">
-                        <span class="label">Não Apoiador</span>
-                        <span class="value" id="detail-nonsup-val">1 / 2</span>
-                        <span class="summary-sublabel" id="detail-nonsup-sub">Permitido</span>
-                    </div>
-                    <div class="summary-item summary-item-supporter">
-                        <span class="label label-accent">Pedidos (Apoiador)</span>
-                        <span class="value supporter-requests-value" id="total-requests">0</span>
-                        <span class="summary-sublabel" id="detail-requests-sub">até 270K / pedido</span>
-                    </div>
-                    <div class="summary-item">
-                        <span class="label">Capítulos</span>
-                        <span class="value" id="total-chapters">0</span>
-                    </div>
-                    <div class="summary-item">
-                        <span class="label" id="reading-time-label">Tempo de leitura (250 ppm)</span>
-                        <button class="value value-button" id="reading-time" type="button"
-                            aria-label="Ajustar palavras por minuto">0min</button>
+                    <div class="stats-strip-right">
+                        <span class="stats-muted" id="reading-time-label">Leitura (250 ppm):</span>
+                        <button class="stats-time-btn" id="reading-time" type="button" aria-label="Ajustar palavras por minuto">0min</button>
                         <div class="wpm-control hidden" id="wpm-control">
                             <label for="wpm-input">PPM</label>
                             <input type="number" id="wpm-input" min="100" max="1000" step="10" value="250">
                             <button id="wpm-apply" class="btn-link" type="button">Aplicar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="verdict-grid verdict-grid-2" id="detail-verdict-grid">
+                    <div class="verdict-card verdict-card-nonsup" id="detail-non-supporter-card">
+                        <div class="verdict-body">
+                            <div class="verdict-head">
+                                <div>
+                                    <span class="verdict-eyebrow">Se você é</span>
+                                    <h3 class="verdict-title">👤 Não Apoiador</h3>
+                                </div>
+                                <span class="verdict-pill" id="detail-nonsup-pill">✅ PODE ENVIAR</span>
+                            </div>
+                            <div class="slots-block">
+                                <div class="slots-meta">
+                                    <span>Sua cota diária (2 vagas)</span>
+                                    <strong id="detail-nonsup-slot-label">1 de 2 usadas</strong>
+                                </div>
+                                <div class="slots-grid slots-grid-2" id="detail-nonsup-slots"></div>
+                            </div>
+                            <p class="verdict-explain" id="detail-nonsup-explain"></p>
+                        </div>
+                        <div class="verdict-footer">
+                            <span>Regra: 2 verdes (&le;135K) ou 1 laranja (&le;270K)</span>
+                        </div>
+                    </div>
+
+                    <div class="verdict-card verdict-card-supporter">
+                        <div class="verdict-body">
+                            <div class="verdict-head">
+                                <div>
+                                    <span class="verdict-eyebrow verdict-eyebrow-accent">Se você é</span>
+                                    <h3 class="verdict-title">⭐ Apoiador</h3>
+                                </div>
+                                <span class="verdict-pill verdict-pill-blue">⭐ LIBERADO</span>
+                            </div>
+                            <div class="supporter-ticket-box">
+                                <div>
+                                    <span class="ticket-box-label">Consumo deste livro</span>
+                                    <div class="ticket-box-value" id="total-requests">0 pedidos</div>
+                                </div>
+                                <div class="ticket-chips" id="detail-sup-tickets"></div>
+                            </div>
+                            <p class="verdict-explain verdict-explain-plain" id="detail-sup-explain"></p>
+                        </div>
+                        <div class="verdict-footer">
+                            <span>Regra: cada pedido vale até <strong>270K palavras</strong></span>
+                            <span class="verdict-mode-note hidden" id="detail-sup-mode-note"></span>
                         </div>
                     </div>
                 </div>
@@ -250,42 +325,32 @@
                 <button id="reset-btn" class="btn-secondary">Analisar outro livro</button>
             </section>
 
-            <section class="limits-section" id="limits-section" aria-label="Limites de pedidos">
-                <h3 class="limits-title">Como funcionam os limites de pedidos</h3>
-                <div class="limits-grid">
-                    <div class="limit-card">
-                        <span class="limit-role">Não Apoiador</span>
-                        <ul class="limit-list">
-                            <li>
-                                <span class="tier-dot word-tier-dot-green" aria-hidden="true"></span>
-                                <span><strong>Verde (até 135K):</strong> até <strong>2 livros</strong>.</span>
-                            </li>
-                            <li>
-                                <span class="tier-dot word-tier-dot-orange" aria-hidden="true"></span>
-                                <span><strong>Laranja (135K a 270K):</strong> apenas <strong>1 livro</strong> (ocupa toda a cota).</span>
-                            </li>
-                            <li>
-                                <span class="tier-dot word-tier-dot-red" aria-hidden="true"></span>
-                                <span><strong>Vermelho (+270K):</strong> exclusivo para apoiadores.</span>
-                            </li>
-                        </ul>
+            <section class="limits-section" id="limits-section" aria-label="Guia rápido das cores e limites">
+                <h3 class="limits-title">Guia rápido das cores (bata o olho e entenda)</h3>
+                <div class="guide-grid">
+                    <div class="guide-card guide-card-green">
+                        <div class="guide-card-head">
+                            <span class="guide-color-name word-tier-green">🟢 Verde</span>
+                            <span class="guide-range">até 135K</span>
+                        </div>
+                        <p class="guide-line"><strong>Não Apoiador:</strong> pode mandar até <strong>2 livros verdes</strong> (1 vaga cada).</p>
+                        <p class="guide-line guide-line-sup"><strong>Apoiador:</strong> 1 pedido.</p>
                     </div>
-                    <div class="limit-card limit-card-supporter">
-                        <span class="limit-role">Apoiador</span>
-                        <ul class="limit-list">
-                            <li>
-                                <span class="limit-bullet" aria-hidden="true">&bull;</span>
-                                <span>Cada pedido equivale a até <strong>270K palavras</strong>.</span>
-                            </li>
-                            <li>
-                                <span class="limit-bullet" aria-hidden="true">&bull;</span>
-                                <span>Passou de 270K (mesmo 1 palavra), conta como <strong>+1 pedido</strong> a cada faixa.</span>
-                            </li>
-                            <li>
-                                <span class="limit-bullet" aria-hidden="true">&bull;</span>
-                                <span>A coluna <strong>Pedidos (Apoiador)</strong> soma automaticamente todos os livros.</span>
-                            </li>
-                        </ul>
+                    <div class="guide-card guide-card-orange">
+                        <div class="guide-card-head">
+                            <span class="guide-color-name word-tier-orange">🟠 Laranja</span>
+                            <span class="guide-range">135K a 270K</span>
+                        </div>
+                        <p class="guide-line"><strong>Não Apoiador:</strong> apenas <strong>1 livro</strong> (ocupa as 2 vagas · cota cheia).</p>
+                        <p class="guide-line guide-line-sup"><strong>Apoiador:</strong> 1 pedido.</p>
+                    </div>
+                    <div class="guide-card guide-card-red">
+                        <div class="guide-card-head">
+                            <span class="guide-color-name word-tier-red">🔴 Vermelho</span>
+                            <span class="guide-range">acima de 270K</span>
+                        </div>
+                        <p class="guide-line"><strong>Não Apoiador:</strong> <span class="word-tier-red"><strong>não permitido</strong></span>.</p>
+                        <p class="guide-line guide-line-sup"><strong>Apoiador:</strong> 2+ pedidos (1 a cada 270K).</p>
                     </div>
                 </div>
                 <div class="box-notice" role="note">
@@ -305,7 +370,7 @@
         <pre class="toast-body hidden" id="toast-body"></pre>
     </div>
 
-    <script src="script.js?v=7"></script>
+    <script src="script.js?v=8"></script>
 </body>
 
 </html>
