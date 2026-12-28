@@ -303,21 +303,28 @@ document.addEventListener('DOMContentLoaded', () => {
         ];
 
         const supCard = document.getElementById(`${prefix}-supporter-card`);
-        const supPillsEl = document.getElementById(`${prefix}-sup-pills`);
+        const supPillEl = document.getElementById(`${prefix}-sup-pill`);
         const supTiersEl = document.getElementById(`${prefix}-sup-tiers`);
 
         setBorderTierClass(supCard, totalReq > 16 ? 'border-tier-red' : '');
+        supPillEl.className = 'verdict-pill';
 
-        // 3 explicit top pills: green when allowed (<= limit), red when exceeded (> limit)
-        supPillsEl.innerHTML = SUPPORTER_TIERS.map(t => {
-            if (totalReq === 0) {
-                return `<span class="verdict-pill">${t.name}</span>`;
-            }
-            const allowed = totalReq <= t.limit;
-            const cls = allowed ? 'verdict-pill-green' : 'verdict-pill-red';
-            const icon = allowed ? '✅' : '🚫';
-            return `<span class="verdict-pill ${cls}">${icon} ${t.name}</span>`;
-        }).join('');
+        if (totalReq === 0) {
+            supPillEl.classList.add('verdict-pill-blue');
+            supPillEl.textContent = '0 PEDIDOS';
+        } else if (totalReq <= 8) {
+            supPillEl.classList.add('verdict-pill-green');
+            supPillEl.textContent = '⭐ APOIADOR';
+        } else if (totalReq <= 10) {
+            supPillEl.classList.add('verdict-pill-green');
+            supPillEl.textContent = '🌟 SUPER APOIADOR';
+        } else if (totalReq <= 16) {
+            supPillEl.classList.add('verdict-pill-green');
+            supPillEl.textContent = '👑 SUPER APOIADOR+';
+        } else {
+            supPillEl.classList.add('verdict-pill-red');
+            supPillEl.textContent = '🚫 EXCEDE TODOS';
+        }
 
         // Supporter ticket chips
         if (totalReq === 0) {
