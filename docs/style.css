@@ -589,6 +589,25 @@ h1 {
     color: var(--text-primary);
 }
 
+.verdict-reasons {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0.45rem 0 0.55rem;
+    padding: 0;
+}
+
+.verdict-reasons li {
+    line-height: 1.45;
+}
+
+.verdict-closing {
+    display: block;
+    font-weight: 700;
+    color: #fca5a5;
+}
+
 .verdict-footer {
     display: flex;
     flex-wrap: wrap;

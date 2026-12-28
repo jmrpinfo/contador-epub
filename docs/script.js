@@ -182,44 +182,79 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="slot-bar slot-bar-empty">⬜ Vaga 1 livre</div>
                 <div class="slot-bar slot-bar-empty">⬜ Vaga 2 livre</div>
             `;
-            nonSupExplainEl.innerHTML = 'Selecione um livro na lista abaixo para ver se cabe na cota de <strong>Não Apoiador</strong>.';
-        } else if (books.length >= 3) {
-            nonSupAllowed = false;
-            const extraBooks = books.length - 2;
-            setBorderTierClass(nonSupCard, 'border-tier-red');
-            pillEl.classList.add('verdict-pill-red');
-            pillEl.textContent = '🚫 EXCEDE · SÓ APOIADOR';
-            slotLabelEl.textContent = `${books.length} livros (máx. 2)`;
-            slotsEl.className = 'slots-grid slots-grid-1';
-            slotsEl.innerHTML = `
-                <div class="slot-bar slot-bar-red">🚫 Excedeu em +${extraBooks} ${extraBooks === 1 ? 'livro' : 'livros'} o limite de Não Apoiador</div>
-            `;
-            const redExtraNote = reds.length > 0
-                ? ` Além disso, há ${reds.length === 1 ? '1 livro acima de 270K' : `${reds.length} livros acima de 270K`}.`
-                : '';
-            nonSupExplainEl.innerHTML = `<strong class="word-tier-red">Não permitido para Não Apoiador.</strong> Você enviou <strong>${books.length} livros</strong> — excedeu em <strong>${extraBooks} ${extraBooks === 1 ? 'livro' : 'livros'}</strong> o limite máximo (até 2 verdes ou 1 laranja).${redExtraNote} Apenas <strong>Apoiadores</strong> podem enviar essa quantidade.`;
-        } else if (reds.length > 0) {
+            nonSupExplainEl.innerHTML = 'Marque um livro na lista abaixo para ver se cabe na cota de <strong>Não Apoiador</strong>.';
+        } else if (
+            books.length >= 3 ||
+            reds.length > 0 ||
+            oranges.length > 1 ||
+            (oranges.length === 1 && greens.length > 0)
+        ) {
             nonSupAllowed = false;
             setBorderTierClass(nonSupCard, 'border-tier-red');
             pillEl.classList.add('verdict-pill-red');
-            pillEl.textContent = '🚫 SÓ APOIADOR';
-            slotLabelEl.textContent = 'Acima de 270K';
-            slotsEl.className = 'slots-grid slots-grid-1';
-            slotsEl.innerHTML = `
-                <div class="slot-bar slot-bar-red">🔴 Livro acima de 270K palavras — exclusivo para Apoiadores</div>
+
+            const onlyReds = reds.length === books.length;
+            const extraBooks = Math.max(0, books.length - 2);
+
+            if (onlyReds) {
+                pillEl.textContent = '🚫 SÓ APOIADOR';
+                slotLabelEl.textContent = reds.length === 1 ? 'Livro vermelho (+270K)' : `${reds.length} livros vermelhos`;
+                slotsEl.className = 'slots-grid slots-grid-1';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-red">🔴 ${reds.length === 1 ? 'Livro vermelho (+270K) — só Apoiadores podem enviar' : `${reds.length} livros vermelhos (+270K) — só Apoiadores podem enviar`}</div>
+                `;
+            } else if (books.length >= 3) {
+                pillEl.textContent = '🚫 EXCEDE · SÓ APOIADOR';
+                slotLabelEl.textContent = `${books.length} livros (máx. 2)`;
+                slotsEl.className = 'slots-grid slots-grid-1';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-red">🚫 ${books.length} livros marcados (passou em +${extraBooks} ${extraBooks === 1 ? 'livro' : 'livros'} do limite)</div>
+                `;
+            } else if (reds.length > 0) {
+                pillEl.textContent = '🚫 SÓ APOIADOR';
+                slotLabelEl.textContent = 'Tem livro vermelho (+270K)';
+                slotsEl.className = 'slots-grid slots-grid-1';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-red">🔴 Contém livro vermelho (+270K) — só Apoiadores podem enviar</div>
+                `;
+            } else {
+                pillEl.textContent = '🚫 EXCEDE A COTA';
+                slotLabelEl.textContent = 'Excedeu em +1 livro';
+                slotsEl.className = 'slots-grid slots-grid-1';
+                slotsEl.innerHTML = `
+                    <div class="slot-bar slot-bar-red">🟠 1 livro laranja já ocupa toda a cota — não cabe outro livro junto</div>
+                `;
+            }
+
+            const reasons = [];
+            if (books.length >= 3) {
+                reasons.push(
+                    `• <strong>Quantidade:</strong> você marcou <strong>${books.length} livros</strong> (passou em <strong>+${extraBooks} ${extraBooks === 1 ? 'livro' : 'livros'}</strong>). Não Apoiador pode mandar no máximo <strong>2 verdes</strong> ou <strong>1 laranja</strong>.`
+                );
+            }
+            if (reds.length > 0) {
+                const redText = reds.length === 1
+                    ? (books.length === 1 ? 'este livro passa de 270K palavras' : 'há <strong>1 livro vermelho</strong> na lista')
+                    : `há <strong>${reds.length} livros vermelhos</strong> na lista`;
+                reasons.push(
+                    `• <strong class="word-tier-red">🔴 Vermelho (+270K):</strong> ${redText} — livros vermelhos são <strong>só para Apoiadores</strong>.`
+                );
+            }
+            if (oranges.length === 1 && (greens.length > 0 || reds.length > 0)) {
+                reasons.push(
+                    `• <strong class="word-tier-orange">🟠 Laranja (135K–270K):</strong> há <strong>1 livro laranja</strong> na lista — ele <strong>sozinho já gasta toda a cota do dia</strong> de Não Apoiador (não pode mandar outro livro junto).`
+                );
+            } else if (oranges.length >= 2) {
+                reasons.push(
+                    `• <strong class="word-tier-orange">🟠 Laranja (135K–270K):</strong> há <strong>${oranges.length} livros laranjas</strong> na lista — mas <strong>1 único livro laranja sozinho já gasta toda a cota do dia</strong> de Não Apoiador.`
+                );
+            }
+
+            nonSupExplainEl.innerHTML = `
+                <strong class="word-tier-red">Não permitido para Não Apoiador:</strong>
+                <ul class="verdict-reasons">${reasons.map(r => `<li>${r}</li>`).join('')}</ul>
+                <span class="verdict-closing">👉 Envio liberado apenas para Apoiadores.</span>
             `;
-            nonSupExplainEl.innerHTML = '<strong class="word-tier-red">Não pode enviar como Não Apoiador.</strong> Livros vermelhos (mais de 270K palavras) só são aceitos para <strong>Apoiadores</strong>.';
-        } else if (oranges.length > 1 || (oranges.length === 1 && greens.length > 0)) {
-            nonSupAllowed = false;
-            setBorderTierClass(nonSupCard, 'border-tier-red');
-            pillEl.classList.add('verdict-pill-red');
-            pillEl.textContent = '🚫 EXCEDE A COTA';
-            slotLabelEl.textContent = 'Excedeu em +1 livro';
-            slotsEl.className = 'slots-grid slots-grid-1';
-            slotsEl.innerHTML = `
-                <div class="slot-bar slot-bar-red">⚠️ 1 livro laranja já ocupa as 2 vagas — excedeu em +1 livro</div>
-            `;
-            nonSupExplainEl.innerHTML = '<strong class="word-tier-red">Não pode enviar tudo junto como Não Apoiador.</strong> Como há um livro <strong>laranja</strong>, ele sozinho já usa toda a cota do dia (excedeu em <strong>1 livro</strong>). Apenas <strong>Apoiadores</strong> podem mandar juntos — ou desmarque 1 livro abaixo.';
         } else if (oranges.length === 1) {
             setBorderTierClass(nonSupCard, 'border-tier-orange');
             pillEl.classList.add('verdict-pill-orange');
@@ -229,7 +264,7 @@ document.addEventListener('DOMContentLoaded', () => {
             slotsEl.innerHTML = `
                 <div class="slot-bar slot-bar-orange">🟠 1 livro laranja ocupa as 2 vagas do dia (cota completa)</div>
             `;
-            nonSupExplainEl.innerHTML = '<strong class="word-tier-orange">Envio permitido!</strong> Este livro está na faixa laranja (135K a 270K), então ele <strong>usa toda a sua cota de hoje</strong> — não dá para mandar outro livro junto.';
+            nonSupExplainEl.innerHTML = '<strong class="word-tier-orange">Pode enviar!</strong> Como é <strong>laranja</strong> (135K a 270K), este livro sozinho já usa <strong>toda a sua cota do dia</strong> — não dá para mandar outro livro junto.';
         } else if (greens.length === 2) {
             setBorderTierClass(nonSupCard, 'border-tier-green');
             pillEl.classList.add('verdict-pill-green');
@@ -240,7 +275,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="slot-bar slot-bar-green">🟢 Vaga 1 usada</div>
                 <div class="slot-bar slot-bar-green">🟢 Vaga 2 usada</div>
             `;
-            nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Envio permitido!</strong> Você preencheu suas <strong>2 vagas verdes</strong> do dia (cota completa).';
+            nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Pode enviar!</strong> Sua cota do dia está <strong>completa</strong> (2 de 2 livros verdes).';
         } else {
             setBorderTierClass(nonSupCard, 'border-tier-green');
             pillEl.classList.add('verdict-pill-green');
@@ -251,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="slot-bar slot-bar-green">🟢 Vaga 1 usada</div>
                 <div class="slot-bar slot-bar-free">➕ Vaga 2 livre (≤135K)</div>
             `;
-            nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Envio permitido!</strong> Você ainda tem espaço para mandar <strong>+1 livro verde</strong> (até 135K palavras) hoje.';
+            nonSupExplainEl.innerHTML = '<strong class="word-tier-green">Pode enviar!</strong> Você ainda pode mandar <strong>+1 livro verde</strong> (até 135K palavras) hoje.';
         }
 
         if (!nonSupAllowed) {
