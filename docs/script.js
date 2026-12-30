@@ -236,6 +236,14 @@ function duration(words) {
     return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
 }
 
+function updateBookReadingTimes() {
+    for (const [index, entry] of entries.entries()) {
+        if (!entry.result) continue;
+        const time = $('book-list').children[index].querySelector('.book-duration');
+        time.textContent = duration(entry.result.totalWords);
+    }
+}
+
 function updateReadingStats(selected = selectedBooks()) {
     const words = selected.reduce((total, entry) => total + entry.result.totalWords, 0);
     const chapters = selected.reduce((total, entry) => total + entry.result.chapters.length, 0);
@@ -285,7 +293,14 @@ function createBookList() {
             <label class="book-check"><input type="checkbox" aria-label="Incluir ${escapeHtml(title)} na cota"></label>
             <div>
                 <div class="book-name">${escapeHtml(title)}</div>
-                ${author ? `<p class="book-meta">${escapeHtml(author)}</p>` : ''}
+                <div class="book-byline">
+                    ${author ? `<span class="book-meta">${escapeHtml(author)}</span>` : ''}
+                    <small class="book-reading-time" title="Tempo estimado de leitura">
+                        <span class="reading-clock" aria-hidden="true"></span>
+                        <span class="sr-only">Tempo estimado de leitura: </span>
+                        <span class="book-duration"></span>
+                    </small>
+                </div>
                 ${entry.duplicateOf ? '<p class="book-meta book-duplicate">Arquivo repetido</p>' : ''}
                 <p class="book-meta file-name" hidden>${escapeHtml(entry.result.fileName)}</p>
             </div>
@@ -305,6 +320,7 @@ function createBookList() {
         return item;
     }));
     updateFileNames();
+    updateBookReadingTimes();
     updateSelection();
 }
 
@@ -532,6 +548,7 @@ $('show-filenames').addEventListener('change', updateFileNames);
 $('reading-form').addEventListener('submit', event => {
     event.preventDefault();
     wpm = $('reading-speed').valueAsNumber;
+    updateBookReadingTimes();
     updateReadingStats();
 });
 $('copy-summary').addEventListener('click', copySummary);

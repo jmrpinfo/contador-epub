@@ -346,7 +346,11 @@ select { padding-right: 10px; max-width: 100%; }
 .book-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--books-gap); min-height: 70px; padding-block: 9px; }
 .book-check, .select-all-check { display: grid; place-items: center; width: 44px; min-height: 44px; margin-left: -8px; cursor: pointer; }
 .book-name { color: var(--ink); font-weight: 710; overflow-wrap: anywhere; }
+.book-byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; }
 .book-meta { font-size: .9rem; overflow-wrap: anywhere; }
+.book-reading-time { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reading-clock { position: relative; width: 11px; height: 11px; border: 1px solid currentColor; border-radius: 50%; }
+.reading-clock::after { content: ""; position: absolute; top: 1px; left: 4px; width: 3px; height: 4px; border-left: 1px solid; border-bottom: 1px solid; }
 .book-error, .book-duplicate { color: var(--over); }
 .book-count { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
 .book-units { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 5px; font-size: .85rem; font-weight: 550; }
