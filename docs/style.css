@@ -337,8 +337,7 @@ select { padding-right: 10px; max-width: 100%; }
     padding: 8px 11px;
     background: var(--plan-bg);
 }
-.plan-row[data-state="ok"] { --plan-color: var(--ok); }
-.plan-row[data-state="full"] { --plan-color: var(--full); --plan-bg: #2c271f; }
+.plan-row[data-state="ok"], .plan-row[data-state="full"] { --plan-color: var(--ok); }
 .plan-row[data-state="over"] { --plan-color: var(--over); --plan-bg: #2d222e; }
 .plan-row h3 { font-size: .99rem; line-height: 1.26; font-weight: 700; }
 .plan-status { color: var(--plan-color); font-weight: 700; font-size: .89rem; text-align: right; }
@@ -376,15 +375,16 @@ select { padding-right: 10px; max-width: 100%; }
 .copy-icon { display: inline-block; position: relative; width: 12px; height: 13px; border: 1.4px solid; border-radius: 2px; margin: 3px 0 0 3px; }
 .copy-icon::before { content: ""; position: absolute; left: -5px; top: -5px; width: 11px; height: 12px; border-top: 1.4px solid; border-left: 1.4px solid; border-radius: 3px 0 0 0; }
 
-.books-card { margin-top: 18px; }
-.books-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 17px 22px 11px; }
+.books-card { --books-padding: 22px; --books-gap: 12px; margin-top: 18px; }
+.books-heading { padding: 17px var(--books-padding) 6px; }
 .books-heading p, .book-meta, .book-units, .options-body p { color: var(--muted); }
 .check-label { display: inline-flex; min-height: 44px; align-items: center; gap: 9px; cursor: pointer; }
 .check-label input, .book-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--green); }
-.book-list { list-style: none; padding: 0 22px; }
+.books-select-all { padding-inline: var(--books-padding); gap: var(--books-gap); }
+.book-list { list-style: none; padding: 0 var(--books-padding); }
 .book-item + .book-item { border-top: 1px solid var(--line); }
-.book-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 70px; padding-block: 9px; }
-.book-check { display: grid; place-items: center; width: 44px; min-height: 44px; margin-left: -8px; cursor: pointer; }
+.book-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--books-gap); min-height: 70px; padding-block: 9px; }
+.book-check, .select-all-check { display: grid; place-items: center; width: 44px; min-height: 44px; margin-left: -8px; cursor: pointer; }
 .book-name { color: var(--ink); font-weight: 710; overflow-wrap: anywhere; }
 .book-meta { font-size: .9rem; overflow-wrap: anywhere; }
 .book-error, .book-duplicate { color: var(--over); }
@@ -502,9 +502,9 @@ progress { display: block; width: 100%; height: 18px; accent-color: var(--green)
     .selection-summary { display: block; }
     .total-stat strong { display: block; }
     .summary-card .button { font-size: .9rem; padding-inline: 8px; }
-    .books-heading { padding: 14px 14px 7px; }
-    .book-list { padding: 0 14px; }
-    .book-row { gap: 1px 6px; }
+    .books-card { --books-padding: 14px; --books-gap: 6px; }
+    .books-heading { padding-top: 14px; }
+    .book-row { row-gap: 1px; }
     .book-check { grid-row: 1 / span 2; }
     .book-count { display: contents; }
     .book-words { justify-self: end; font-weight: 700; text-align: right; }

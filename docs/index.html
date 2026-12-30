@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#10151d">
     <title>Contador de palavras EPUB | M Traduções</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=8">
     <script src="jszip.min.js" defer></script>
     <script src="epub-parser.js" defer></script>
     <script src="script.js?v=6" defer></script>
@@ -127,16 +127,17 @@
 
             <section class="card books-card" aria-labelledby="books-title">
                 <div class="books-heading">
-                    <div>
-                        <h2 id="books-title">Livros analisados</h2>
-                        <p id="books-hint">Desmarque um livro para recalcular a cota sem ele.</p>
-                    </div>
-                    <label class="check-label" id="select-all-label" hidden><input type="checkbox" id="select-all"> Marcar todos</label>
+                    <h2 id="books-title">Livros analisados</h2>
+                    <p id="books-hint">Desmarque um livro para recalcular a cota sem ele.</p>
                 </div>
                 <div class="notice" id="duplicates" hidden>
                     <p id="duplicate-message"></p>
                     <button type="button" class="plain-button" id="uncheck-duplicates">Desmarcar repetidos</button>
                 </div>
+                <label class="check-label books-select-all" id="select-all-label" hidden>
+                    <span class="select-all-check"><input type="checkbox" id="select-all"></span>
+                    Marcar todos
+                </label>
                 <ul class="book-list" id="book-list"></ul>
                 <details class="extra-options" id="extra-options">
                     <summary>Mais opções</summary>
