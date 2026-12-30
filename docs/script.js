@@ -13,12 +13,18 @@ const SUPPORTER_PLANS = [
     { name: 'Super Apoiador', limit: 10 },
     { name: 'Super Apoiador+', limit: 16 }
 ];
-const STATUS_ICONS = { neutral: '–', ok: '✓', full: '✓', over: '!' };
+const STATUS_ICONS = { neutral: '–', ok: '✓', full: '✓', warning: '!', over: '!' };
 const DEMOS = {
     standard: [
         ['O Jardim da Manhã', 84320],
         ['Cartas de Abril', 106740],
         ['A Casa do Lago', 71280]
+    ],
+    mixed: [
+        ['O Jardim da Manhã', 84320],
+        ['Cartas de Abril', 186740],
+        ['A Casa do Lago', 71280, false],
+        ['A Última Estação', 312480, false]
     ],
     supporter: [
         ['O Jardim da Manhã', 768320],
@@ -50,36 +56,48 @@ function getSlots(words) {
 }
 
 function evaluateFreeQuota(selected) {
-    const used = selected.reduce((total, entry) => total + getSlots(entry.result.totalWords), 0);
-    if (selected.length === 0) {
-        return { used, state: 'neutral', title: 'Nenhum livro selecionado', message: 'Marque um livro na lista para conferir a cota.' };
+    const bookCount = selected.length;
+    if (bookCount === 0) {
+        return { used: 0, state: 'neutral', title: 'Nenhum livro selecionado', message: 'Marque um livro na lista para conferir a cota.' };
     }
 
-    const tooLong = selected.filter(entry => getSlots(entry.result.totalWords) === null).length;
+    const bookSlots = selected.map(entry => getSlots(entry.result.totalWords));
+    const tooLong = bookSlots.filter(slots => slots === null).length;
     if (tooLong) {
-        const description = tooLong === 1 ? 'Um livro passa de 270.000 palavras.' : `${format(tooLong)} livros passam de 270.000 palavras.`;
+        const description = tooLong === 1
+            ? 'Um livro passa de 270.000 palavras.'
+            : `${format(tooLong)} livros passam de 270.000 palavras.`;
+        const action = bookCount > FREE_SLOTS
+            ? 'Desmarque os livros vermelhos e deixe até dois verdes ou um laranja sozinho.'
+            : 'Desmarque os livros vermelhos para conferir a cota.';
         return {
-            used, state: 'over', title: tooLong === 1 ? 'Livro acima do limite' : 'Livros acima do limite',
-            message: `${description} Só apoiadores podem ${tooLong === 1 ? 'enviar esse livro' : 'enviar esses livros'}.`,
+            state: 'over', title: 'Só para apoiadores',
+            message: `${description} ${action}`,
             hideMeter: true
         };
     }
+
+    const used = bookSlots.reduce((total, slots) => total + slots, 0);
+    const fitsWithOrange = 'Deixe apenas um livro laranja marcado ou escolha até dois livros verdes.';
+    if (bookCount > FREE_SLOTS) {
+        const extraBooks = units(bookCount - FREE_SLOTS, 'livro', 'livros');
+        const action = bookSlots.includes(FREE_SLOTS)
+            ? `Desmarque pelo menos ${extraBooks}. ${fitsWithOrange}`
+            : `Desmarque ${extraBooks} para caber na cota.`;
+        return {
+            used, state: 'over', title: 'Cota ultrapassada',
+            message: `Com ${format(bookCount)} livros, a seleção é só para apoiadores. ${action}`
+        };
+    }
     if (used > FREE_SLOTS) {
-        const excess = units(used - FREE_SLOTS, 'vaga', 'vagas');
-        let action = 'Desmarque livros na lista para caber na cota.';
-        if (selected.some(entry => getSlots(entry.result.totalWords) === FREE_SLOTS)) {
-            action = 'Para enviar um livro acima de 135.000 palavras, deixe só ele marcado.';
-        } else if (used - FREE_SLOTS === 1) {
-            action = 'Desmarque um livro abaixo para caber na cota.';
-        }
-        return { used, state: 'over', title: 'Cota ultrapassada', message: `Excesso de ${excess}. ${action}` };
+        return { used, state: 'warning', title: 'Livro laranja ocupa as duas vagas', message: fitsWithOrange };
     }
     if (used === FREE_SLOTS) {
         return {
-            used, state: 'full', title: 'Pode enviar · cota cheia',
-            message: selected.length === 1
-                ? 'Este livro sozinho ocupa as duas vagas do dia.'
-                : 'A seleção usa as duas vagas do dia.'
+            used, state: 'ok', title: 'Pode enviar · cota cheia',
+            message: bookCount === 1
+                ? 'O livro laranja sozinho ocupa as duas vagas do dia.'
+                : 'Os dois livros verdes ocupam as duas vagas do dia.'
         };
     }
     return { used, state: 'ok', title: 'Pode enviar', message: 'Ainda cabe mais um livro de até 135.000 palavras.' };
@@ -99,8 +117,8 @@ function renderFreeQuota({ used, state, title, message, hideMeter }) {
     $('quota-status').textContent = title;
     $('quota-message').textContent = message;
     $('quota-graphic').hidden = Boolean(hideMeter);
-    $('meter-count').textContent = `${format(used)} de ${FREE_SLOTS}`;
-    $('meter-over').hidden = used <= FREE_SLOTS;
+    $('meter-count').textContent = hideMeter ? '' : `${format(used)} de ${FREE_SLOTS}`;
+    $('meter-over').hidden = Boolean(hideMeter) || used <= FREE_SLOTS;
     $('meter-slots').replaceChildren(...Array.from({ length: FREE_SLOTS }, (_, index) => {
         const slot = document.createElement('span');
         const filled = index < used;
@@ -160,7 +178,7 @@ function updateSelection() {
     const plans = SUPPORTER_PLANS.map(({ name, limit }) =>
         `${name}: ${getPlanStatus(requests, limit, selected.length > 0).text}.`
     );
-    $('quota-announcement').textContent = `Não apoiador: ${quota.title}. ${count}Apoiadores: ${units(requests, 'pedido', 'pedidos')}. ${plans.join(' ')}`;
+    $('quota-announcement').textContent = `Não apoiador: ${quota.title}. ${quota.message} ${count}Apoiadores: ${units(requests, 'pedido', 'pedidos')}. ${plans.join(' ')}`;
 
     for (const [index, entry] of entries.entries()) {
         if (entry.result) {
@@ -357,9 +375,9 @@ function showLive() {
 function showDemo(key, save = false) {
     if (loading) return;
     demoCase = key;
-    entries = DEMOS[key].map(([title, words]) => ({
+    entries = DEMOS[key].map(([title, words, selected = true]) => ({
         result: { bookTitle: title, totalWords: words, chapters: [] },
-        selected: true
+        selected
     }));
     $('upload-error').hidden = true;
     $('demo-banner').hidden = false;

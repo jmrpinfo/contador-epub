@@ -10,6 +10,7 @@
     --green: #86e3ca;
     --green-dark: #193a36;
     --ok: #8ee4ad;
+    --warning: #ffb773;
     --full: #ffcf7e;
     --over: #ffada3;
     --serif: Georgia, "Times New Roman", serif;
@@ -243,7 +244,7 @@ select { padding-right: 10px; max-width: 100%; }
     border-radius: 14px;
 }
 .quota-result[data-state="ok"] { --state-ink: var(--ok); --state-bg: #162e2b; --state-line: #325c50; --state-fill: #2a5b49; }
-.quota-result[data-state="full"] { --state-ink: var(--full); --state-bg: #32291e; --state-line: #644c31; --state-fill: #634b2b; }
+.quota-result[data-state="warning"] { --state-ink: var(--warning); --state-bg: #35291e; --state-line: #6f4c2e; --state-fill: #684326; }
 .quota-result[data-state="over"] { --state-ink: var(--over); --state-bg: #32232b; --state-line: #68404a; --state-fill: #613e49; }
 .verdict-line { display: flex; align-items: flex-start; gap: 12px; }
 .status-icon {
@@ -281,6 +282,10 @@ select { padding-right: 10px; max-width: 100%; }
     background: repeating-linear-gradient(135deg, #88515b 0 4px, #ffc0b1 4px 7px);
 }
 .meter-over { flex: 0 0 16%; margin-left: 3px; border-radius: 8px; border: 1px solid #a26a75; }
+.quota-result[data-state="warning"] .meter-over {
+    border-color: #a26d43;
+    background: repeating-linear-gradient(135deg, #8c5937 0 4px, var(--warning) 4px 7px);
+}
 .quota-note { color: var(--muted); font-size: .88rem; margin: 8px 2px 0; }
 
 .request-total {
@@ -369,7 +374,7 @@ select { padding-right: 10px; max-width: 100%; }
 .book-units { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 5px; font-size: .85rem; font-weight: 550; }
 .book-requests::before { content: "·"; margin-right: 5px; }
 .book-slots[data-state="ok"] { color: var(--ok); }
-.book-slots[data-state="full"] { color: var(--full); }
+.book-slots[data-state="full"] { color: var(--warning); }
 .book-slots[data-state="over"] { color: var(--over); }
 .book-details { margin: 0 0 8px 48px; }
 .book-details summary { min-height: 44px; display: list-item; padding-block: 9px; color: var(--green); font-weight: 650; }
