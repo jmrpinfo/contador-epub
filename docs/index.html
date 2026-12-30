@@ -4,13 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Conte as palavras dos seus livros EPUB e confira se eles cabem na sua cota de pedidos.">
-    <meta name="theme-color" content="#f8f7f2">
+    <meta name="theme-color" content="#10151d">
     <title>Contador de palavras EPUB | M Traduções</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
     <script src="jszip.min.js" defer></script>
     <script src="epub-parser.js" defer></script>
-    <script src="script.js" defer></script>
+    <script src="script.js?v=2" defer></script>
 </head>
 <body>
     <header class="site-header">
@@ -77,17 +77,10 @@
             </div>
 
             <div class="result-grid">
-                <section class="card quota-card" aria-labelledby="quota-title">
+                <section class="card quota-card free-card" aria-labelledby="quota-title">
                     <div class="quota-heading">
-                        <h2 id="quota-title">Minha cota</h2>
-                        <label for="profile" class="profile-control"><span>Seu perfil</span>
-                            <select id="profile">
-                                <option value="0">Não apoiador</option>
-                                <option value="8">Apoiador</option>
-                                <option value="10">Super Apoiador</option>
-                                <option value="16">Super Apoiador+</option>
-                            </select>
-                        </label>
+                        <h2 id="quota-title">Não apoiador</h2>
+                        <span class="quota-limit">2 vagas por dia</span>
                     </div>
                     <div class="quota-result" id="quota-result" data-state="neutral">
                         <div class="verdict-line">
@@ -98,24 +91,37 @@
                             </div>
                         </div>
                         <div class="quota-graphic" id="quota-graphic" aria-hidden="true">
-                            <div class="meter-label"><span id="meter-unit"></span><strong id="meter-count"></strong></div>
+                            <div class="meter-label"><span>Vagas necessárias</span><strong id="meter-count"></strong></div>
                             <div class="meter-row">
                                 <div class="meter-slots" id="meter-slots"></div>
                                 <span class="meter-over" id="meter-over" hidden></span>
                             </div>
                         </div>
                     </div>
-                    <p class="quota-note" id="quota-note"></p>
-                    <p class="sr-only" id="quota-announcement" role="status"></p>
                 </section>
 
-                <section class="card summary-card" aria-labelledby="summary-title">
-                    <h2 id="summary-title">Sua seleção</h2>
-                    <div class="total-stat"><strong id="summary-words">0</strong> <span id="summary-word-label">palavras no total</span></div>
-                    <p class="selection-count" id="summary-books"></p>
-                    <button class="button button-outline" type="button" id="copy-summary"><span class="copy-icon" aria-hidden="true"></span> Copiar resumo</button>
+                <section class="card quota-card supporter-card" aria-labelledby="supporter-title">
+                    <div class="quota-heading">
+                        <h2 id="supporter-title">Apoiadores</h2>
+                        <div class="request-total">
+                            <span class="ticket" aria-hidden="true"></span>
+                            <strong id="request-total"></strong>
+                            <span>na seleção</span>
+                        </div>
+                    </div>
+                    <ul class="plan-list" id="plan-list"></ul>
                 </section>
             </div>
+            <p class="quota-note">Considere as vagas ou os pedidos que você já usou.</p>
+            <p class="sr-only" id="quota-announcement" role="status"></p>
+
+            <section class="card summary-card" aria-label="Sua seleção">
+                <div class="selection-summary">
+                    <p class="total-stat"><strong id="summary-words">0</strong> <span id="summary-word-label">palavras no total</span></p>
+                    <p class="selection-count" id="summary-books"></p>
+                </div>
+                <button class="button button-outline" type="button" id="copy-summary"><span class="copy-icon" aria-hidden="true"></span> Copiar resumo</button>
+            </section>
 
             <section class="card books-card" aria-labelledby="books-title">
                 <div class="books-heading">

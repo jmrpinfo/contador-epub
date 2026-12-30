@@ -7,6 +7,13 @@ const units = (count, singular, plural) => `${format(count)} ${count === 1 ? sin
 
 const SMALL_BOOK_LIMIT = 135000;
 const WORD_LIMIT = 270000;
+const FREE_SLOTS = 2;
+const SUPPORTER_PLANS = [
+    { name: 'Apoiador', limit: 8 },
+    { name: 'Super Apoiador', limit: 10 },
+    { name: 'Super Apoiador+', limit: 16 }
+];
+const STATUS_ICONS = { neutral: '–', ok: '✓', full: '✓', over: '!' };
 const DEMOS = {
     standard: [
         ['O Jardim da Manhã', 84320],
@@ -27,7 +34,6 @@ const DEMOS = {
 
 let entries = [];
 let realEntries = [];
-let realProfile = '0';
 let demoCase = '';
 let wpm = 250;
 let loading = false;
@@ -43,71 +49,95 @@ function getSlots(words) {
     return words <= SMALL_BOOK_LIMIT ? 1 : 2;
 }
 
-function evaluateQuota(selected, profile) {
-    const limit = profile || 2;
-    const singular = profile ? 'pedido' : 'vaga';
-    const plural = profile ? 'pedidos' : 'vagas';
-    const used = selected.reduce((total, entry) => {
-        const { totalWords } = entry.result;
-        return total + (profile ? getRequests(totalWords) : getSlots(totalWords));
-    }, 0);
-    const remaining = limit - used;
-    const usage = { used, limit, singular, plural };
+function evaluateFreeQuota(selected) {
+    const used = selected.reduce((total, entry) => total + getSlots(entry.result.totalWords), 0);
     if (selected.length === 0) {
-        return { ...usage, state: 'neutral', title: 'Nenhum livro selecionado', message: 'Marque um livro da lista para conferir a cota.' };
+        return { used, state: 'neutral', title: 'Nenhum livro selecionado', message: 'Marque um livro na lista para conferir a cota.' };
     }
 
     const tooLong = selected.filter(entry => getSlots(entry.result.totalWords) === null).length;
-    if (!profile && tooLong) {
+    if (tooLong) {
         const description = tooLong === 1 ? 'Um livro passa de 270.000 palavras.' : `${format(tooLong)} livros passam de 270.000 palavras.`;
         return {
-            ...usage, state: 'over', title: tooLong === 1 ? 'Livro acima do limite' : 'Livros acima do limite',
-            message: `${description} Desmarque ${tooLong === 1 ? 'esse livro' : 'esses livros'} ou escolha um perfil de apoiador.`,
+            used, state: 'over', title: tooLong === 1 ? 'Livro acima do limite' : 'Livros acima do limite',
+            message: `${description} Só apoiadores podem ${tooLong === 1 ? 'enviar esse livro' : 'enviar esses livros'}.`,
             hideMeter: true
         };
     }
-    if (remaining < 0) {
-        const excess = units(-remaining, singular, plural);
-        let action = 'Desmarque livros na lista para liberar espaço.';
-        if (!profile && selected.some(entry => getSlots(entry.result.totalWords) === 2)) {
+    if (used > FREE_SLOTS) {
+        const excess = units(used - FREE_SLOTS, 'vaga', 'vagas');
+        let action = 'Desmarque livros na lista para caber na cota.';
+        if (selected.some(entry => getSlots(entry.result.totalWords) === FREE_SLOTS)) {
             action = 'Para enviar um livro acima de 135.000 palavras, deixe só ele marcado.';
-        } else if (!profile && remaining === -1) {
+        } else if (used - FREE_SLOTS === 1) {
             action = 'Desmarque um livro abaixo para caber na cota.';
         }
-        return { ...usage, state: 'over', title: 'Cota ultrapassada', message: `Excesso de ${excess}. ${action}` };
+        return { used, state: 'over', title: 'Cota ultrapassada', message: `Excesso de ${excess}. ${action}` };
     }
-    if (remaining === 0) {
+    if (used === FREE_SLOTS) {
         return {
-            ...usage, state: 'full', title: 'Pode enviar · cota cheia',
-            message: !profile && selected.length === 1
+            used, state: 'full', title: 'Pode enviar · cota cheia',
+            message: selected.length === 1
                 ? 'Este livro sozinho ocupa as duas vagas do dia.'
-                : `A seleção usa ${profile ? 'todos os pedidos' : 'as duas vagas do dia'}.`
+                : 'A seleção usa as duas vagas do dia.'
         };
     }
-    return {
-        ...usage, state: 'ok', title: 'Pode enviar',
-        message: profile
-            ? `${remaining === 1 ? 'Sobra' : 'Sobram'} ${units(remaining, singular, plural)} na cota.`
-            : 'Ainda cabe mais um livro de até 135.000 palavras.'
-    };
+    return { used, state: 'ok', title: 'Pode enviar', message: 'Ainda cabe mais um livro de até 135.000 palavras.' };
+}
+
+function getPlanStatus(requests, limit, hasSelection) {
+    const difference = limit - requests;
+    if (!hasSelection) return { state: 'neutral', text: 'Sem seleção' };
+    if (difference < 0) return { state: 'over', text: `Excesso de ${units(-difference, 'pedido', 'pedidos')}` };
+    if (difference === 0) return { state: 'full', text: 'Cota cheia' };
+    return { state: 'ok', text: difference === 1 ? 'Sobra 1' : `Sobram ${format(difference)}` };
+}
+
+function renderFreeQuota({ used, state, title, message, hideMeter }) {
+    $('quota-result').dataset.state = state;
+    $('status-icon').textContent = STATUS_ICONS[state];
+    $('quota-status').textContent = title;
+    $('quota-message').textContent = message;
+    $('quota-graphic').hidden = Boolean(hideMeter);
+    $('meter-count').textContent = `${format(used)} de ${FREE_SLOTS}`;
+    $('meter-over').hidden = used <= FREE_SLOTS;
+    $('meter-slots').replaceChildren(...Array.from({ length: FREE_SLOTS }, (_, index) => {
+        const slot = document.createElement('span');
+        const filled = index < used;
+        slot.className = filled ? 'meter-slot filled' : 'meter-slot';
+        slot.textContent = filled ? '✓' : 'Livre';
+        return slot;
+    }));
+}
+
+function renderSupporterPlans(requests, hasSelection) {
+    $('request-total').textContent = units(requests, 'pedido', 'pedidos');
+    $('plan-list').innerHTML = SUPPORTER_PLANS.map(({ name, limit }) => {
+        const { state, text } = getPlanStatus(requests, limit, hasSelection);
+        const tickets = Array.from({ length: limit }, (_, index) =>
+            `<span class="ticket${index < requests ? ' filled' : ''}"></span>`
+        ).join('');
+        return `<li class="plan-row" data-state="${state}">
+            <h3>${name}</h3>
+            <span class="plan-status"><span aria-hidden="true">${STATUS_ICONS[state]}</span> ${text}</span>
+            <div class="plan-meter">
+                <div class="plan-tickets" aria-hidden="true">${tickets}${state === 'over' ? '<span class="ticket extra"></span>' : ''}</div>
+                <span class="plan-count">${format(requests)} de ${limit}<span class="sr-only"> pedidos</span></span>
+            </div>
+        </li>`;
+    }).join('');
 }
 
 function selectedBooks() {
     return entries.filter(entry => entry.result && entry.selected);
 }
 
-function getProfile() {
-    return Number($('profile').value);
-}
-
 function updateSelection() {
     const selected = selectedBooks();
     const validCount = entries.filter(entry => entry.result).length;
     const words = selected.reduce((total, entry) => total + entry.result.totalWords, 0);
-    const profile = getProfile();
-    const quota = evaluateQuota(selected, profile);
-    const { state, title, message, used, limit, plural } = quota;
-    const counts = `${format(used)} de ${format(limit)}`;
+    const requests = selected.reduce((total, entry) => total + getRequests(entry.result.totalWords), 0);
+    const quota = evaluateFreeQuota(selected);
 
     $('summary-words').textContent = format(words);
     $('summary-word-label').textContent = words === 1 ? 'palavra no total' : 'palavras no total';
@@ -124,44 +154,35 @@ function updateSelection() {
         : `Há ${format(duplicates.length)} arquivos repetidos na lista.`;
     $('uncheck-duplicates').hidden = !duplicates.some(entry => entry.selected);
 
-    $('quota-result').dataset.state = state;
-    $('status-icon').textContent = { neutral: '–', ok: '✓', full: '✓', over: '!' }[state];
-    $('quota-status').textContent = title;
-    $('quota-message').textContent = message;
-    $('quota-graphic').hidden = Boolean(quota.hideMeter);
-    $('meter-unit').textContent = profile ? 'Pedidos necessários' : 'Vagas necessárias';
-    $('meter-count').textContent = counts;
-    $('meter-over').hidden = used <= limit;
-    $('meter-slots').replaceChildren(...Array.from({ length: limit }, (_, index) => {
-        const slot = document.createElement('span');
-        slot.className = index < used ? 'meter-slot filled' : 'meter-slot';
-        return slot;
-    }));
-    $('quota-note').textContent = profile
-        ? 'Considere também os pedidos que você já usou.'
-        : 'Considere também as vagas que você já usou hoje.';
-    $('quota-announcement').textContent = `${title}. ${message} ${quota.hideMeter ? '' : `${counts} ${plural}.`}`;
+    renderFreeQuota(quota);
+    renderSupporterPlans(requests, selected.length > 0);
+    const count = quota.hideMeter ? '' : `${format(quota.used)} de ${FREE_SLOTS} vagas. `;
+    const plans = SUPPORTER_PLANS.map(({ name, limit }) =>
+        `${name}: ${getPlanStatus(requests, limit, selected.length > 0).text}.`
+    );
+    $('quota-announcement').textContent = `Não apoiador: ${quota.title}. ${count}Apoiadores: ${units(requests, 'pedido', 'pedidos')}. ${plans.join(' ')}`;
 
     for (const [index, entry] of entries.entries()) {
         if (entry.result) {
             const row = $('book-list').children[index];
             row.querySelector('.book-check input').checked = entry.selected;
-            const value = profile ? getRequests(entry.result.totalWords) : getSlots(entry.result.totalWords);
-            row.querySelector('.book-units').textContent = value === null
-                ? 'Só para apoiadores'
-                : profile ? units(value, 'pedido', 'pedidos') : units(value, 'vaga', 'vagas');
+            const words = entry.result.totalWords;
+            const slots = getSlots(words);
+            const bookQuota = row.querySelector('.book-slots');
+            bookQuota.dataset.state = slots === null ? 'over' : slots === FREE_SLOTS ? 'full' : 'ok';
+            bookQuota.textContent = slots === null ? 'Só para apoiadores' : units(slots, 'vaga', 'vagas');
+            row.querySelector('.book-requests').textContent = units(getRequests(words), 'pedido', 'pedidos');
         }
     }
     updateReadingStats(selected);
-    return quota;
+    return { quota, requests };
 }
 
 function refreshAfterSelection() {
-    const quota = updateSelection();
+    const { quota, requests } = updateSelection();
     const heading = $('quota-status').getBoundingClientRect();
     if (heading.top < 0 || heading.bottom > window.innerHeight) {
-        const count = quota.hideMeter ? '' : ` · ${format(quota.used)} de ${format(quota.limit)} ${quota.plural}`;
-        notify(`${quota.title}${count}`);
+        notify(`Não apoiador: ${quota.title} · ${units(requests, 'pedido', 'pedidos')} para apoiadores.`);
     }
 }
 
@@ -224,7 +245,7 @@ function createBookList() {
                 ${entry.duplicateOf ? '<p class="book-meta book-duplicate">Arquivo repetido</p>' : ''}
                 <p class="book-meta file-name" hidden>${escapeHtml(entry.result.fileName)}</p>
             </div>
-            <div class="book-count"><span class="book-words"></span><small class="book-units"></small></div>
+            <div class="book-count"><span class="book-words"></span><small class="book-units"><span class="book-slots"></span><span class="book-requests"></span></small></div>
         </div>`;
         const check = item.querySelector('.book-check input');
         check.addEventListener('change', () => {
@@ -327,7 +348,6 @@ function recordLocation(view, example = '', replace = false) {
 function showLive() {
     demoCase = '';
     entries = realEntries;
-    $('profile').value = realProfile;
     $('demo-banner').hidden = true;
     $('extra-options').hidden = false;
     createBookList();
@@ -345,7 +365,6 @@ function showDemo(key, save = false) {
     $('demo-banner').hidden = false;
     $('extra-options').hidden = true;
     $('demo-case').value = key;
-    $('profile').value = key === 'standard' ? '0' : key === 'supporter' ? '8' : '16';
     if (save) recordLocation('demo', key, history.state?.view === 'demo');
     createBookList();
     showView('results', save && !document.activeElement?.matches('#demo-case'));
@@ -423,8 +442,8 @@ function notify(message) {
 
 async function copySummary() {
     const selected = selectedBooks();
-    const quota = evaluateQuota(selected, getProfile());
-    const profile = $('profile').selectedOptions[0].textContent;
+    const quota = evaluateFreeQuota(selected);
+    const requests = selected.reduce((sum, entry) => sum + getRequests(entry.result.totalWords), 0);
     const total = selected.reduce((sum, entry) => sum + entry.result.totalWords, 0);
     const records = selected.map(entry => {
         const words = entry.result.totalWords;
@@ -436,8 +455,12 @@ async function copySummary() {
         demoCase ? 'M Traduções · Exemplo interativo' : 'M Traduções · Contagem EPUB',
         ...records,
         `Total: ${units(total, 'palavra', 'palavras')}`,
-        `${profile}: ${quota.title}${quota.hideMeter ? '' : ` (${quota.used} de ${quota.limit} ${quota.plural})`}`,
-        quota.message
+        `Não apoiador: ${quota.title}${quota.hideMeter ? '' : ` (${format(quota.used)} de ${FREE_SLOTS} vagas)`}`,
+        quota.message,
+        `Apoiadores: ${units(requests, 'pedido', 'pedidos')} na seleção`,
+        ...SUPPORTER_PLANS.map(({ name, limit }) =>
+            `${name}: ${format(requests)} de ${limit} · ${getPlanStatus(requests, limit, selected.length > 0).text}`
+        )
     ].join('\n');
     try {
         await navigator.clipboard.writeText(text);
@@ -514,10 +537,6 @@ $('file-input').addEventListener('change', event => {
 });
 $('try-demo').addEventListener('click', () => showDemo('standard', true));
 $('demo-case').addEventListener('change', event => showDemo(event.target.value, true));
-$('profile').addEventListener('change', event => {
-    if (!demoCase) realProfile = event.target.value;
-    updateSelection();
-});
 $('select-all').addEventListener('change', event => {
     for (const entry of entries) if (entry.result) entry.selected = event.target.checked;
     refreshAfterSelection();
