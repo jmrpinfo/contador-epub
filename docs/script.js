@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat('pt-BR');
+const list = new Intl.ListFormat('pt-BR');
 const format = value => number.format(value);
 const units = (count, singular, plural) => `${format(count)} ${count === 1 ? singular : plural}`;
 
@@ -64,35 +65,28 @@ function evaluateFreeQuota(selected) {
     }
 
     const bookSlots = selected.map(entry => getSlots(entry.result.totalWords));
-    const tooLong = bookSlots.filter(slots => slots === null).length;
-    if (tooLong) {
-        const description = tooLong === 1
-            ? 'Um livro passa de 270.000 palavras.'
-            : `${format(tooLong)} livros passam de 270.000 palavras.`;
-        const action = bookCount > FREE_SLOTS
-            ? 'Desmarque os livros vermelhos e deixe até dois verdes ou um laranja sozinho.'
-            : 'Desmarque os livros vermelhos para conferir a cota.';
+    const greens = bookSlots.filter(slots => slots === 1).length;
+    const oranges = bookSlots.filter(slots => slots === FREE_SLOTS).length;
+    const reds = bookCount - greens - oranges;
+    const used = greens + oranges * FREE_SLOTS;
+    const tooManyBooks = bookCount > FREE_SLOTS;
+    if (reds || used > FREE_SLOTS) {
+        let title = tooManyBooks ? 'Cota ultrapassada' : 'Livro laranja ocupa as duas vagas';
+        if (reds) {
+            title = reds === 1
+                ? '1 livro vermelho marcado, exclusivo para apoiadores'
+                : `${format(reds)} livros vermelhos marcados, exclusivos para apoiadores`;
+        }
+        const guidance = getFreeQuotaGuidance(greens, oranges, reds);
+        const context = tooManyBooks && !reds ? `Com ${format(bookCount)} livros, a seleção é só para apoiadores.` : '';
         return {
-            state: 'over', title: 'Só para apoiadores',
-            message: `${description} ${action}`,
-            hideMeter: true
+            used,
+            state: reds || tooManyBooks ? 'over' : 'warning',
+            title,
+            message: [context, guidance.message].filter(Boolean).join(' '),
+            tips: guidance.tips,
+            hideMeter: reds > 0
         };
-    }
-
-    const used = bookSlots.reduce((total, slots) => total + slots, 0);
-    const fitsWithOrange = 'Deixe apenas um livro laranja marcado ou escolha até dois livros verdes.';
-    if (bookCount > FREE_SLOTS) {
-        const extraBooks = units(bookCount - FREE_SLOTS, 'livro', 'livros');
-        const action = bookSlots.includes(FREE_SLOTS)
-            ? `Desmarque pelo menos ${extraBooks}. ${fitsWithOrange}`
-            : `Desmarque ${extraBooks} para caber na cota.`;
-        return {
-            used, state: 'over', title: 'Cota ultrapassada',
-            message: `Com ${format(bookCount)} livros, a seleção é só para apoiadores. ${action}`
-        };
-    }
-    if (used > FREE_SLOTS) {
-        return { used, state: 'warning', title: 'Livro laranja ocupa as duas vagas', message: fitsWithOrange };
     }
     if (used === FREE_SLOTS) {
         return {
@@ -105,6 +99,32 @@ function evaluateFreeQuota(selected) {
     return { used, state: 'ok', title: 'Pode enviar', message: 'Ainda cabe mais um livro de até 135.000 palavras.' };
 }
 
+function describeBookRemovals(greens, oranges, reds) {
+    return list.format([
+        reds ? units(reds, 'livro vermelho', 'livros vermelhos') : '',
+        greens ? units(greens, 'livro verde', 'livros verdes') : '',
+        oranges ? units(oranges, 'livro laranja', 'livros laranjas') : ''
+    ].filter(Boolean));
+}
+
+function getFreeQuotaGuidance(greens, oranges, reds) {
+    const extraGreens = Math.max(0, greens - FREE_SLOTS);
+    const extraOranges = Math.max(0, oranges - 1);
+    if (greens && oranges) {
+        return {
+            message: reds ? `Desmarque ${describeBookRemovals(0, 0, reds)}. Depois, escolha:` : '',
+            tips: [
+                `Até 2 verdes: desmarque ${describeBookRemovals(extraGreens, oranges, 0)}.`,
+                `1 laranja sozinho: desmarque ${describeBookRemovals(greens, extraOranges, 0)}.`
+            ]
+        };
+    }
+    return {
+        message: `Desmarque ${describeBookRemovals(extraGreens, extraOranges, reds)} na lista abaixo.`,
+        tips: ['Na cota cabem até 2 livros verdes ou 1 laranja sozinho.']
+    };
+}
+
 function getPlanStatus(requests, limit, hasSelection) {
     const difference = limit - requests;
     if (!hasSelection) return { state: 'neutral', text: 'Sem seleção' };
@@ -113,12 +133,21 @@ function getPlanStatus(requests, limit, hasSelection) {
     return { state: 'ok', text: difference === 1 ? 'Sobra 1' : `Sobram ${format(difference)}` };
 }
 
-function renderFreeQuota({ used, state, title, message, hideMeter }) {
+function highlightQuotaColors(text) {
+    return escapeHtml(text).replace(/\b(verde|laranja|vermelho)s?\b/gi, (word, color) => {
+        const tier = color[0].toUpperCase() + color.slice(1).toLowerCase();
+        return `<strong class="quota-tier" data-tier="${tier}">${word}</strong>`;
+    });
+}
+
+function renderFreeQuota({ used, state, title, message, tips = [], hideMeter }) {
     $('quota-result').dataset.state = state;
     $('status-icon').textContent = STATUS_ICONS[state];
-    for (const [id, text] of [['quota-status', title], ['quota-message', message]]) {
-        $(id).innerHTML = escapeHtml(text).replace(/\blaranja\b/gi, '<strong class="quota-tier" data-tier="Laranja">$&</strong>');
-    }
+    $('quota-status').innerHTML = highlightQuotaColors(title);
+    $('quota-message').innerHTML = highlightQuotaColors(message);
+    $('quota-message').hidden = !message;
+    $('quota-guidance').hidden = !tips.length;
+    $('quota-guidance').innerHTML = tips.map(tip => `<li>${highlightQuotaColors(tip)}</li>`).join('');
     $('quota-graphic').hidden = Boolean(hideMeter);
     $('meter-count').textContent = hideMeter ? '' : `${format(used)} de ${FREE_SLOTS}`;
     $('meter-over').hidden = Boolean(hideMeter) || used <= FREE_SLOTS;
@@ -181,7 +210,8 @@ function updateSelection() {
     const plans = SUPPORTER_PLANS.map(({ name, limit }) =>
         `${name}: ${getPlanStatus(requests, limit, selected.length > 0).text}.`
     );
-    $('quota-announcement').textContent = `Não apoiador: ${quota.title}. ${quota.message} ${count}Apoiadores: ${units(requests, 'pedido', 'pedidos')}. ${plans.join(' ')}`;
+    const guidance = [quota.message, ...(quota.tips || [])].filter(Boolean).join(' ');
+    $('quota-announcement').textContent = `Não apoiador: ${quota.title}. ${guidance} ${count}Apoiadores: ${units(requests, 'pedido', 'pedidos')}. ${plans.join(' ')}`;
 
     for (const [index, entry] of entries.entries()) {
         if (entry.result) {
@@ -482,7 +512,7 @@ async function copySummary() {
         ...records,
         `Total: ${units(total, 'palavra', 'palavras')}`,
         `Não apoiador: ${quota.title}${quota.hideMeter ? '' : ` (${format(quota.used)} de ${FREE_SLOTS} vagas)`}`,
-        quota.message,
+        ...[quota.message, ...(quota.tips || [])].filter(Boolean),
         `Apoiadores: ${units(requests, 'pedido', 'pedidos')} na seleção`,
         ...SUPPORTER_PLANS.map(({ name, limit }) =>
             `${name}: ${format(requests)} de ${limit} · ${getPlanStatus(requests, limit, selected.length > 0).text}`

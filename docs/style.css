@@ -268,6 +268,16 @@ select { padding-right: 10px; max-width: 100%; }
 }
 .verdict-line h3 { font-size: clamp(1.22rem, 2.3vw, 1.58rem); letter-spacing: -.025em; line-height: 1.25; }
 .verdict-line p { color: var(--ink); margin-top: 5px; }
+.quota-guidance {
+    display: grid;
+    gap: 4px;
+    border-top: 1px solid var(--state-line);
+    margin-top: 9px;
+    padding: 8px 0 0;
+    list-style: none;
+    color: var(--ink);
+    font-size: .91rem;
+}
 .meter-label { display: flex; justify-content: space-between; gap: 10px; font-size: .92rem; margin-bottom: 7px; }
 .meter-label strong, .plan-count { font-variant-numeric: tabular-nums; }
 .meter-row, .meter-slots { display: flex; align-items: stretch; gap: 5px; }
