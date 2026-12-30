@@ -423,7 +423,7 @@ function showDemo(key, save = false) {
     $('demo-case').value = key;
     if (save) recordLocation('demo', key, history.state?.view === 'demo');
     createBookList();
-    showView('results', save && !document.activeElement?.matches('#demo-case'));
+    showView('results');
 }
 
 function goHome() {
@@ -587,7 +587,6 @@ $('add-files').addEventListener('click', () => openPicker(demoCase ? 'new' : 'ap
 $('file-input').addEventListener('change', event => {
     if (event.target.files.length) readFiles(event.target.files, fileMode === 'append');
 });
-$('try-demo').addEventListener('click', () => showDemo('mixed', true));
 $('demo-case').addEventListener('change', event => showDemo(event.target.value, true));
 $('select-all').addEventListener('change', event => {
     for (const entry of entries) if (entry.result) entry.selected = event.target.checked;

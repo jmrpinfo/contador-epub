@@ -7,10 +7,10 @@
     <meta name="theme-color" content="#10151d">
     <title>Contador de palavras EPUB | M Traduções</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="style.css?v=10">
     <script src="jszip.min.js" defer></script>
     <script src="epub-parser.js" defer></script>
-    <script src="script.js?v=7" defer></script>
+    <script src="script.js?v=8" defer></script>
 </head>
 <body>
     <header class="site-header">
@@ -31,29 +31,14 @@
                 <p>Confira quantas palavras seus livros têm e se cabem na sua cota de pedidos.</p>
             </div>
 
-            <div class="home-grid">
-                <section class="upload-card" id="drop-zone" aria-labelledby="upload-title">
-                    <div class="book-illustration" aria-hidden="true"><i></i><i></i></div>
-                    <h2 id="upload-title">Adicione seus livros</h2>
-                    <p class="upload-description">Você pode escolher um ou mais arquivos EPUB.</p>
-                    <button type="button" id="choose-files" class="button button-primary"><span class="upload-icon" aria-hidden="true">↑</span> Escolher arquivos</button>
-                    <p class="drop-hint">Se preferir, arraste os arquivos até aqui.</p>
-                    <small class="privacy"><span class="lock-icon" aria-hidden="true"></span> Seus arquivos ficam no seu dispositivo.</small>
-                </section>
-
-                <aside class="example-card" aria-labelledby="example-title">
-                    <div class="sample-card" aria-hidden="true">
-                        <div class="sample-title"><span class="sample-icon">!</span> Livro laranja ocupa as duas vagas</div>
-                        <div class="sample-meta"><span>Vagas necessárias</span><strong>3 de 2</strong></div>
-                        <div class="sample-meter"><i></i><i></i><i></i></div>
-                    </div>
-                    <div>
-                        <h2 id="example-title">Quer testar primeiro?</h2>
-                        <p>Marque e desmarque livros das três cores para ver como a cota muda.</p>
-                    </div>
-                    <button type="button" id="try-demo" class="button button-example">Ver um exemplo <span aria-hidden="true">→</span></button>
-                </aside>
-            </div>
+            <section class="upload-card" id="drop-zone" aria-labelledby="upload-title">
+                <div class="book-illustration" aria-hidden="true"><i></i><i></i></div>
+                <h2 id="upload-title">Adicione seus livros</h2>
+                <p class="upload-description">Você pode escolher um ou mais arquivos EPUB.</p>
+                <button type="button" id="choose-files" class="button button-primary"><span class="upload-icon" aria-hidden="true">↑</span> Escolher arquivos</button>
+                <p class="drop-hint">Se preferir, arraste os arquivos até aqui.</p>
+                <small class="privacy"><span class="lock-icon" aria-hidden="true"></span> Seus arquivos ficam no seu dispositivo.</small>
+            </section>
         </section>
 
         <section id="results" aria-labelledby="result-title" hidden>
