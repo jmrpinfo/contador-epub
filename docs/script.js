@@ -24,7 +24,9 @@ const DEMOS = {
         ['O Jardim da Manhã', 84320],
         ['Cartas de Abril', 186740],
         ['A Casa do Lago', 71280, false],
-        ['A Última Estação', 312480, false]
+        ['A Última Estação', 312480, false],
+        ['Sombras na Janela', 231660, false],
+        ['Além da Serra', 572910, false]
     ],
     supporter: [
         ['O Jardim da Manhã', 768320],
@@ -182,14 +184,7 @@ function updateSelection() {
 
     for (const [index, entry] of entries.entries()) {
         if (entry.result) {
-            const row = $('book-list').children[index];
-            row.querySelector('.book-check input').checked = entry.selected;
-            const words = entry.result.totalWords;
-            const slots = getSlots(words);
-            const bookQuota = row.querySelector('.book-slots');
-            bookQuota.dataset.state = slots === null ? 'over' : slots === FREE_SLOTS ? 'full' : 'ok';
-            bookQuota.textContent = slots === null ? 'Só para apoiadores' : units(slots, 'vaga', 'vagas');
-            row.querySelector('.book-requests').textContent = units(getRequests(words), 'pedido', 'pedidos');
+            $('book-list').children[index].querySelector('.book-check input').checked = entry.selected;
         }
     }
     updateReadingStats(selected);
@@ -263,7 +258,12 @@ function createBookList() {
                 ${entry.duplicateOf ? '<p class="book-meta book-duplicate">Arquivo repetido</p>' : ''}
                 <p class="book-meta file-name" hidden>${escapeHtml(entry.result.fileName)}</p>
             </div>
-            <div class="book-count"><span class="book-words"></span><small class="book-units"><span class="book-slots"></span><span class="book-requests"></span></small></div>
+            <div class="book-count">
+                <span class="book-words"></span>
+                <small class="book-units">
+                    <span class="book-tier tier-label"></span><span class="book-slots"></span><span class="book-requests"></span>
+                </small>
+            </div>
         </div>`;
         const check = item.querySelector('.book-check input');
         check.addEventListener('change', () => {
@@ -271,15 +271,22 @@ function createBookList() {
             refreshAfterSelection();
         });
         if (!demoCase) item.append(createBookDetails(entry, item));
-        updateBookWords(entry, item);
+        updateBookStats(entry, item);
         return item;
     }));
     updateFileNames();
     updateSelection();
 }
 
-function updateBookWords(entry, item) {
-    item.querySelector('.book-words').textContent = units(entry.result.totalWords, 'palavra', 'palavras');
+function updateBookStats(entry, item) {
+    const words = entry.result.totalWords;
+    const slots = getSlots(words);
+    const tier = slots === null ? 'Vermelho' : slots === FREE_SLOTS ? 'Laranja' : 'Verde';
+    item.querySelector('.book-words').textContent = units(words, 'palavra', 'palavras');
+    item.querySelector('.book-units').dataset.tier = tier;
+    item.querySelector('.book-tier').textContent = tier;
+    item.querySelector('.book-slots').textContent = slots === null ? 'Só para apoiadores' : units(slots, 'vaga', 'vagas');
+    item.querySelector('.book-requests').textContent = units(getRequests(words), 'pedido', 'pedidos');
 }
 
 function createBookDetails(entry, item) {
@@ -313,7 +320,7 @@ function createBookDetails(entry, item) {
     extras.addEventListener('change', () => {
         entry.includeExtras = extras.checked;
         updateCountSource(entry);
-        updateBookWords(entry, item);
+        updateBookStats(entry, item);
         renderChapters(details, entry);
         updateSelection();
     });
@@ -410,9 +417,9 @@ async function readFiles(files, append = false) {
     }
     loading = true;
     $('upload-error').hidden = true;
-    $('rules').open = false;
     $('progress').value = 0;
     showView('processing');
+    $('processing').scrollIntoView({ block: 'nearest' });
     const next = append ? [...realEntries] : [];
     for (const [index, file] of epubs.entries()) {
         $('processing-text').textContent = `Lendo ${index + 1} de ${epubs.length}: ${file.name}`;
@@ -541,19 +548,15 @@ function exportChapters(entry) {
 $('brand-home').addEventListener('click', goHome);
 $('start-over').addEventListener('click', goHome);
 $('open-help').addEventListener('click', () => {
-    $('rules').open = !$('rules').open;
-    if ($('rules').open) {
-        const summary = $('rules').querySelector('summary');
-        summary.focus({ preventScroll: true });
-        summary.scrollIntoView({ block: 'start' });
-    }
+    $('rules-title').focus({ preventScroll: true });
+    $('rules').scrollIntoView({ block: 'start' });
 });
 $('choose-files').addEventListener('click', () => openPicker('new'));
 $('add-files').addEventListener('click', () => openPicker(demoCase ? 'new' : 'append'));
 $('file-input').addEventListener('change', event => {
     if (event.target.files.length) readFiles(event.target.files, fileMode === 'append');
 });
-$('try-demo').addEventListener('click', () => showDemo('standard', true));
+$('try-demo').addEventListener('click', () => showDemo('mixed', true));
 $('demo-case').addEventListener('change', event => showDemo(event.target.value, true));
 $('select-all').addEventListener('change', event => {
     for (const entry of entries) if (entry.result) entry.selected = event.target.checked;

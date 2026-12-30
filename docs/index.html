@@ -7,10 +7,10 @@
     <meta name="theme-color" content="#10151d">
     <title>Contador de palavras EPUB | M Traduções</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
     <script src="jszip.min.js" defer></script>
     <script src="epub-parser.js" defer></script>
-    <script src="script.js?v=3" defer></script>
+    <script src="script.js?v=4" defer></script>
 </head>
 <body>
     <header class="site-header">
@@ -19,7 +19,7 @@
                 <img src="assets/favicon.svg" width="34" height="34" alt="">
                 <span>M Traduções</span>
             </button>
-            <button class="plain-button help-button" type="button" id="open-help"><span class="help-icon" aria-hidden="true">?</span> Como funciona</button>
+            <button class="plain-button help-button" type="button" id="open-help" aria-controls="rules"><span class="help-icon" aria-hidden="true">?</span> Como funciona</button>
         </div>
     </header>
 
@@ -27,7 +27,7 @@
         <p class="notice error-notice" id="upload-error" role="alert" hidden></p>
         <section id="home" aria-labelledby="home-title">
             <div class="page-heading home-heading">
-                <h1 id="home-title" tabindex="-1">Contador de palavras EPUB</h1>
+                <h1 id="home-title" tabindex="-1">Contador de Palavras EPUB</h1>
                 <p>Confira quantas palavras seus livros têm e se cabem na sua cota de pedidos.</p>
             </div>
 
@@ -43,13 +43,13 @@
 
                 <aside class="example-card" aria-labelledby="example-title">
                     <div class="sample-card" aria-hidden="true">
-                        <div class="sample-title"><span class="sample-icon">!</span> Cota ultrapassada</div>
+                        <div class="sample-title"><span class="sample-icon">!</span> Livro laranja ocupa as duas vagas</div>
                         <div class="sample-meta"><span>Vagas necessárias</span><strong>3 de 2</strong></div>
                         <div class="sample-meter"><i></i><i></i><i></i></div>
                     </div>
                     <div>
                         <h2 id="example-title">Quer testar primeiro?</h2>
-                        <p>Veja como o aviso aparece e experimente ajustar a seleção.</p>
+                        <p>Marque e desmarque livros das três cores para ver como a cota muda.</p>
                     </div>
                     <button type="button" id="try-demo" class="button button-example">Ver um exemplo <span aria-hidden="true">→</span></button>
                 </aside>
@@ -69,8 +69,8 @@
                 <p><strong>Exemplo interativo</strong></p>
                 <label for="demo-case" class="demo-select"><span>Cenário</span>
                     <select id="demo-case">
-                        <option value="standard">Mais livros que vagas</option>
                         <option value="mixed">Cores dos livros</option>
+                        <option value="standard">Mais livros que vagas</option>
                         <option value="supporter">9 pedidos de apoiador</option>
                         <option value="over">17 pedidos de apoiador</option>
                     </select>
@@ -163,25 +163,49 @@
 
         <input type="file" id="file-input" accept=".epub,application/epub+zip" multiple hidden>
 
-        <details class="rules" id="rules">
-            <summary><span class="help-icon" aria-hidden="true">?</span> Entenda as cotas</summary>
-            <div class="rules-content">
-                <section>
-                    <h3>Não apoiador</h3>
-                    <p>Você tem duas vagas por dia. Cada livro de até 135.000 palavras ocupa uma vaga. De 135.001 a 270.000 palavras, um livro ocupa as duas vagas. Acima de 270.000 palavras, o livro é exclusivo para apoiadores.</p>
-                </section>
-                <section>
-                    <h3>Apoiadores</h3>
-                    <p>Cada livro usa um pedido a cada bloco de até 270.000 palavras. As cotas são de 8 pedidos para Apoiador, 10 para Super Apoiador e 16 para Super Apoiador+.</p>
-                </section>
-                <section>
-                    <h3>Box ou coletânea</h3>
-                    <p>Apenas apoiadores podem enviar vários livros reunidos no mesmo EPUB. Cada livro dentro do box vale um pedido. Confira essa conta separadamente: o contador lê o EPUB como um único arquivo.</p>
-                </section>
-                <p class="rules-note">O cálculo considera só os livros selecionados aqui. Desconte os pedidos ou vagas que você já usou.</p>
-                <button class="plain-button text-link" type="button" id="try-real">Testar com um arquivo EPUB de exemplo</button>
+        <section class="rules" id="rules" aria-labelledby="rules-title">
+            <header class="rules-heading">
+                <h2 id="rules-title" tabindex="-1">Cores e limites</h2>
+                <p>A cor indica o tamanho de cada livro. Não apoiadores têm duas vagas por dia.</p>
+            </header>
+            <div class="rules-grid">
+                <article class="rule-card" data-tier="Verde">
+                    <h3 class="tier-label">Verde</h3>
+                    <p class="rule-range">Até 135.000 palavras</p>
+                    <p><strong>Não apoiador</strong><span>1 vaga por livro. Pode enviar até dois.</span></p>
+                    <p><strong>Apoiadores</strong><span>1 pedido por livro.</span></p>
+                </article>
+                <article class="rule-card" data-tier="Laranja">
+                    <h3 class="tier-label">Laranja</h3>
+                    <p class="rule-range">De 135.001 a 270.000 palavras</p>
+                    <p><strong>Não apoiador</strong><span>Ocupa as duas vagas. Envie esse livro sozinho.</span></p>
+                    <p><strong>Apoiadores</strong><span>1 pedido por livro.</span></p>
+                </article>
+                <article class="rule-card" data-tier="Vermelho">
+                    <h3 class="tier-label">Vermelho</h3>
+                    <p class="rule-range">Acima de 270.000 palavras</p>
+                    <p><strong>Não apoiador</strong><span>Só apoiadores podem enviar.</span></p>
+                    <p><strong>Apoiadores</strong><span>2 ou mais pedidos, conforme o tamanho.</span></p>
+                </article>
             </div>
-        </details>
+            <div class="rules-plans">
+                <ul aria-label="Cotas de apoiadores">
+                    <li><strong>Apoiador</strong> 8 pedidos</li>
+                    <li><strong>Super Apoiador</strong> 10 pedidos</li>
+                    <li><strong>Super Apoiador+</strong> 16 pedidos</li>
+                </ul>
+                <p>Cada bloco de até 270.000 palavras de um livro vale 1 pedido.</p>
+            </div>
+            <section class="rules-box" aria-labelledby="box-title">
+                <div class="box-icon" aria-hidden="true"><i></i></div>
+                <div>
+                    <h3 id="box-title">BOX ou coletânea</h3>
+                    <p>Um BOX reúne vários livros em um só EPUB. <strong>Só apoiadores podem enviar.</strong> Cada livro dentro do BOX vale <strong>1 pedido</strong>, independentemente do total de palavras.</p>
+                    <p class="box-note">O contador lê o EPUB como um único arquivo. Conte os livros do BOX separadamente para conferir a cota.</p>
+                </div>
+            </section>
+            <button class="plain-button text-link" type="button" id="try-real">Testar com um arquivo EPUB de exemplo</button>
+        </section>
     </main>
 
     <footer class="wrap site-footer">
