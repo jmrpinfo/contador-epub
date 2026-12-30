@@ -1,378 +1,186 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contador de Palavras EPUB — M Traduções</title>
-    <meta name="description"
-        content="Contador de palavras em arquivos EPUB rápido, local e seguro da M Traduções. Analise seus livros capítulo por capítulo sem enviar arquivos para nenhum servidor.">
-    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=14">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="jszip.min.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Conte as palavras dos seus livros EPUB e confira se eles cabem na sua cota de pedidos.">
+    <meta name="theme-color" content="#f8f7f2">
+    <title>Contador de palavras EPUB | M Traduções</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+    <script src="jszip.min.js" defer></script>
+    <script src="epub-parser.js" defer></script>
+    <script src="script.js" defer></script>
 </head>
-
 <body>
-    <div class="app-container">
-        <header class="app-header">
-            <div class="brand-logo">
-                <img src="assets/favicon.svg" alt="M Traduções" width="40" height="40" class="brand-icon">
-                <span class="brand-name">M Traduções</span>
+    <header class="site-header">
+        <div class="wrap header-inner">
+            <button class="brand" type="button" id="brand-home" aria-label="M Traduções, início">
+                <img src="assets/favicon.svg" width="34" height="34" alt="">
+                <span>M Traduções</span>
+            </button>
+            <button class="plain-button help-button" type="button" id="open-help"><span class="help-icon" aria-hidden="true">?</span> Como funciona</button>
+        </div>
+    </header>
+
+    <main class="wrap" id="main">
+        <p class="notice error-notice" id="upload-error" role="alert" hidden></p>
+        <section id="home" aria-labelledby="home-title">
+            <div class="page-heading home-heading">
+                <h1 id="home-title" tabindex="-1">Contador de palavras EPUB</h1>
+                <p>Confira quantas palavras seus livros têm e se cabem na sua cota de pedidos.</p>
             </div>
-            <h1>Contador de Palavras EPUB</h1>
-            <p class="subtitle">Envie um ou vários arquivos <code>.epub</code> — o site calcula palavras, cores e pedidos automaticamente, 100% local no navegador.</p>
-        </header>
 
-        <main>
-            <section class="upload-section" id="upload-section">
-                <div class="drop-zone" id="drop-zone">
-                    <div class="icon-container">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                            class="feather feather-book-open">
-                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                        </svg>
+            <div class="home-grid">
+                <section class="upload-card" id="drop-zone" aria-labelledby="upload-title">
+                    <div class="book-illustration" aria-hidden="true"><i></i><i></i></div>
+                    <h2 id="upload-title">Adicione seus livros</h2>
+                    <p class="upload-description">Você pode escolher um ou mais arquivos EPUB.</p>
+                    <button type="button" id="choose-files" class="button button-primary"><span class="upload-icon" aria-hidden="true">↑</span> Escolher arquivos</button>
+                    <p class="drop-hint">Se preferir, arraste os arquivos até aqui.</p>
+                    <small class="privacy"><span class="lock-icon" aria-hidden="true"></span> Seus arquivos ficam no seu dispositivo.</small>
+                </section>
+
+                <aside class="example-card" aria-labelledby="example-title">
+                    <div class="sample-card" aria-hidden="true">
+                        <div class="sample-title"><span class="sample-icon">!</span> Cota ultrapassada</div>
+                        <div class="sample-meta"><span>Vagas necessárias</span><strong>3 de 2</strong></div>
+                        <div class="sample-meter"><i></i><i></i><i></i></div>
                     </div>
-                    <h2>Arraste e solte seu(s) arquivo(s) EPUB aqui</h2>
-                    <p>ou clique para selecionar do computador</p>
-                    <input type="file" id="file-input" accept=".epub" multiple hidden>
+                    <div>
+                        <h2 id="example-title">Quer testar primeiro?</h2>
+                        <p>Veja como o aviso aparece e experimente ajustar a seleção.</p>
+                    </div>
+                    <button type="button" id="try-demo" class="button button-example">Ver um exemplo <span aria-hidden="true">→</span></button>
+                </aside>
+            </div>
+        </section>
+
+        <section id="results" aria-labelledby="result-title" hidden>
+            <div class="page-heading result-heading">
+                <div>
+                    <button type="button" class="plain-button back-button" id="start-over"><span aria-hidden="true">←</span> Voltar ao início</button>
+                    <h1 id="result-title" tabindex="-1">Resultado da análise</h1>
                 </div>
-                <p class="privacy-note">Os arquivos são processados localmente no seu navegador. Nada é enviado para a internet.</p>
-                <p class="example-link">ou <a href="#" id="try-example">teste com um livro de exemplo</a></p>
+                <button type="button" class="button button-outline" id="add-files"><span aria-hidden="true">+</span> Adicionar arquivos</button>
+            </div>
+
+            <div class="demo-banner" id="demo-banner" hidden>
+                <p><strong>Exemplo interativo</strong></p>
+                <label for="demo-case" class="demo-select"><span>Cenário</span>
+                    <select id="demo-case">
+                        <option value="standard">Mais livros que vagas</option>
+                        <option value="supporter">9 pedidos de apoiador</option>
+                        <option value="over">17 pedidos de apoiador</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="result-grid">
+                <section class="card quota-card" aria-labelledby="quota-title">
+                    <div class="quota-heading">
+                        <h2 id="quota-title">Minha cota</h2>
+                        <label for="profile" class="profile-control"><span>Seu perfil</span>
+                            <select id="profile">
+                                <option value="0">Não apoiador</option>
+                                <option value="8">Apoiador</option>
+                                <option value="10">Super Apoiador</option>
+                                <option value="16">Super Apoiador+</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="quota-result" id="quota-result" data-state="neutral">
+                        <div class="verdict-line">
+                            <span class="status-icon" id="status-icon" aria-hidden="true"></span>
+                            <div>
+                                <h3 id="quota-status"></h3>
+                                <p id="quota-message"></p>
+                            </div>
+                        </div>
+                        <div class="quota-graphic" id="quota-graphic" aria-hidden="true">
+                            <div class="meter-label"><span id="meter-unit"></span><strong id="meter-count"></strong></div>
+                            <div class="meter-row">
+                                <div class="meter-slots" id="meter-slots"></div>
+                                <span class="meter-over" id="meter-over" hidden></span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="quota-note" id="quota-note"></p>
+                    <p class="sr-only" id="quota-announcement" role="status"></p>
+                </section>
+
+                <section class="card summary-card" aria-labelledby="summary-title">
+                    <h2 id="summary-title">Sua seleção</h2>
+                    <div class="total-stat"><strong id="summary-words">0</strong> <span id="summary-word-label">palavras no total</span></div>
+                    <p class="selection-count" id="summary-books"></p>
+                    <button class="button button-outline" type="button" id="copy-summary"><span class="copy-icon" aria-hidden="true"></span> Copiar resumo</button>
+                </section>
+            </div>
+
+            <section class="card books-card" aria-labelledby="books-title">
+                <div class="books-heading">
+                    <div>
+                        <h2 id="books-title">Livros analisados</h2>
+                        <p id="books-hint">Desmarque um livro para recalcular a cota sem ele.</p>
+                    </div>
+                    <label class="check-label" id="select-all-label" hidden><input type="checkbox" id="select-all"> Marcar todos</label>
+                </div>
+                <div class="notice" id="duplicates" hidden>
+                    <p id="duplicate-message"></p>
+                    <button type="button" class="plain-button" id="uncheck-duplicates">Desmarcar repetidos</button>
+                </div>
+                <ul class="book-list" id="book-list"></ul>
+                <details class="extra-options" id="extra-options">
+                    <summary>Mais opções</summary>
+                    <div class="options-body">
+                        <p id="more-stats"></p>
+                        <div class="options-controls">
+                            <label class="check-label" id="show-filenames-label"><input type="checkbox" id="show-filenames"> Mostrar nomes dos arquivos</label>
+                            <form id="reading-form" class="reading-form">
+                                <label for="reading-speed">Palavras por minuto</label>
+                                <input type="number" id="reading-speed" min="100" max="1000" value="250" required>
+                                <button class="button button-outline button-small" type="submit">Aplicar</button>
+                            </form>
+                            <button class="button button-outline button-small" type="button" id="export-list">Baixar contagem em CSV</button>
+                        </div>
+                    </div>
+                </details>
             </section>
+        </section>
 
-            <input type="file" id="add-more-input" accept=".epub" multiple hidden>
+        <section class="card processing" id="processing" aria-live="polite" hidden>
+            <h2>Contando palavras…</h2>
+            <p id="processing-text">Preparando os arquivos.</p>
+            <progress id="progress" max="100" value="0" aria-label="Progresso da análise"></progress>
+        </section>
 
-            <section class="processing-section hidden" id="processing-section">
-                <div class="loader-container">
-                    <div class="spinner"></div>
-                    <p id="status-text">Lendo arquivo...</p>
-                </div>
-                <div class="progress-bar-container">
-                    <div class="progress-bar" id="progress-bar"></div>
-                </div>
-            </section>
+        <input type="file" id="file-input" accept=".epub,application/epub+zip" multiple hidden>
 
-            <section class="library-section hidden" id="library-section">
-                <button type="button" class="back-link" id="library-back-link">&larr; Escolher outros livros</button>
+        <details class="rules" id="rules">
+            <summary><span class="help-icon" aria-hidden="true">?</span> Entenda as cotas</summary>
+            <div class="rules-content">
+                <section>
+                    <h3>Não apoiador</h3>
+                    <p>Você tem duas vagas por dia. Cada livro de até 135.000 palavras ocupa uma vaga. De 135.001 a 270.000 palavras, um livro ocupa as duas vagas. Acima de 270.000 palavras, o livro é exclusivo para apoiadores.</p>
+                </section>
+                <section>
+                    <h3>Apoiadores</h3>
+                    <p>Cada livro usa um pedido a cada bloco de até 270.000 palavras. As cotas são de 8 pedidos para Apoiador, 10 para Super Apoiador e 16 para Super Apoiador+.</p>
+                </section>
+                <section>
+                    <h3>Box ou coletânea</h3>
+                    <p>Apenas apoiadores podem enviar vários livros reunidos no mesmo EPUB. Cada livro dentro do box vale um pedido. Confira essa conta separadamente: o contador lê o EPUB como um único arquivo.</p>
+                </section>
+                <p class="rules-note">O cálculo considera só os livros selecionados aqui. Desconte os pedidos ou vagas que você já usou.</p>
+                <button class="plain-button text-link" type="button" id="try-real">Testar com um arquivo EPUB de exemplo</button>
+            </div>
+        </details>
+    </main>
 
-                <div class="stats-strip" id="library-stats-strip">
-                    <div class="stats-strip-left">
-                        <span class="stats-item">Livros selecionados: <strong id="library-stat-books">0</strong></span>
-                        <span class="stats-sep" aria-hidden="true">&bull;</span>
-                        <span class="stats-item">
-                            Total: <strong id="library-kpi-words">0</strong> palavras
-                            <span class="stats-muted" id="library-kpi-pages">(~0 págs.)</span>
-                        </span>
-                    </div>
-                    <span class="stats-item stats-muted" id="library-kpi-time">Leitura: 0min</span>
-                </div>
-
-                <div class="verdict-grid verdict-grid-2" id="library-verdict-grid">
-                    <div class="verdict-card verdict-card-nonsup" id="library-non-supporter-card">
-                        <div class="verdict-body">
-                            <div class="verdict-head">
-                                <div>
-                                    <span class="verdict-eyebrow">Se você é</span>
-                                    <h3 class="verdict-title">👤 Não Apoiador</h3>
-                                </div>
-                                <span class="verdict-pill" id="library-nonsup-pill">0 / 2 VAGAS</span>
-                            </div>
-                            <div class="slots-block">
-                                <div class="slots-meta">
-                                    <span>Sua cota diária (2 vagas)</span>
-                                    <strong id="library-nonsup-slot-label">0 de 2 usadas</strong>
-                                </div>
-                                <div class="slots-grid slots-grid-2" id="library-nonsup-slots"></div>
-                            </div>
-                            <p class="verdict-explain" id="library-nonsup-explain"></p>
-                        </div>
-                        <div class="verdict-footer">
-                            <span>Regra: <strong class="word-tier-green">2 verdes</strong> (&le;135K) ou <strong class="word-tier-orange">1 laranja</strong> (&le;270K)</span>
-                        </div>
-                    </div>
-
-                    <div class="verdict-card verdict-card-supporter" id="library-supporter-card">
-                        <div class="verdict-body">
-                            <div class="verdict-head">
-                                <div>
-                                    <span class="verdict-eyebrow verdict-eyebrow-accent">Se você é</span>
-                                    <h3 class="verdict-title">⭐ Apoiador</h3>
-                                </div>
-                                <span class="verdict-pill verdict-pill-green" id="library-sup-pill">⭐ APOIADOR</span>
-                            </div>
-                            <div class="supporter-ticket-box">
-                                <div>
-                                    <span class="ticket-box-label">Consumo deste envio</span>
-                                    <div class="ticket-box-value" id="library-kpi-requests">0 pedidos</div>
-                                </div>
-                                <div class="ticket-chips" id="library-sup-tickets"></div>
-                            </div>
-                            <div class="sup-tiers-grid" id="library-sup-tiers"></div>
-                            <p class="verdict-explain" id="library-sup-explain"></p>
-                        </div>
-                        <div class="verdict-footer">
-                            <span>Limites: <strong>Apoiador 8</strong> &middot; <strong>Super 10</strong> &middot; <strong>Super+ 16</strong> (270K/ped.)</span>
-                            <span class="verdict-mode-note hidden" id="library-sup-mode-note"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="library-card">
-                    <div class="library-toolbar">
-                        <div class="library-title-group">
-                            <h3 id="library-title">Livros analisados</h3>
-                            <span class="count-pill" id="library-count-pill">0/0</span>
-                        </div>
-                        <div class="toolbar-actions">
-                            <button type="button" class="btn-outline" id="library-add-btn">+ Adicionar EPUB</button>
-                            <button type="button" class="btn-primary" id="library-copy-btn">Copiar resumo</button>
-                            <label class="toggle-label">
-                                <input type="checkbox" id="library-filenames-toggle">
-                                <span class="toggle-text">Nomes dos arquivos</span>
-                            </label>
-                            <button type="button" class="btn-link csv-btn" id="library-csv-btn">Exportar CSV</button>
-                        </div>
-                    </div>
-
-                    <div class="duplicate-alert hidden" id="library-duplicate-alert" role="alert">
-                        <div class="duplicate-alert-info">
-                            <span class="duplicate-alert-icon" aria-hidden="true">⚠️</span>
-                            <span id="library-duplicate-text"></span>
-                        </div>
-                        <button type="button" class="btn-danger-outline" id="library-uncheck-duplicates-btn">Desmarcar repetidos</button>
-                    </div>
-
-                    <div class="table-scroll">
-                        <table class="results-table library-table">
-                            <thead>
-                                <tr>
-                                    <th class="col-checkbox">
-                                        <input type="checkbox" id="library-select-all" checked aria-label="Selecionar todos os livros">
-                                    </th>
-                                    <th>Livro</th>
-                                    <th>Autor</th>
-                                    <th class="text-right">Palavras</th>
-                                    <th class="text-right supporter-col-header">
-                                        Pedidos
-                                        <span class="col-sublabel">Apoiador</span>
-                                    </th>
-                                    <th class="text-right col-hide-sm">Capítulos</th>
-                                    <th class="text-right col-hide-md">Tempo de leitura</th>
-                                </tr>
-                            </thead>
-                            <tbody id="library-body"></tbody>
-                            <tfoot>
-                                <tr class="totals-row">
-                                    <td></td>
-                                    <td><strong>Total</strong></td>
-                                    <td></td>
-                                    <td class="text-right" id="library-total-words"></td>
-                                    <td class="text-right supporter-requests-total" id="library-total-requests"></td>
-                                    <td class="text-right col-hide-sm" id="library-total-chapters"></td>
-                                    <td class="text-right col-hide-md" id="library-total-time"></td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-
-                    <div class="table-footer-hint">
-                        <span id="library-smart-hint"></span>
-                        <span>Desmarque um livro para recalcular sem ele</span>
-                    </div>
-                </div>
-            </section>
-
-            <section class="results-section hidden" id="results-section">
-                <div class="detail-top-bar">
-                    <button type="button" class="back-link" id="back-link">&larr; Escolher outro livro</button>
-                    <div class="toolbar-actions">
-                        <button type="button" class="btn-outline" id="detail-add-btn">+ Adicionar EPUB</button>
-                        <button type="button" class="btn-primary" id="detail-copy-btn">Copiar resumo</button>
-                    </div>
-                </div>
-
-                <div class="book-info" id="book-info">
-                    <h2 class="book-title" id="book-title"></h2>
-                    <p class="book-author" id="book-author"></p>
-                    <p class="book-filename" id="book-filename"></p>
-                    <div class="duplicate-detail-badge hidden" id="detail-duplicate-badge"></div>
-                </div>
-
-                <div class="stats-strip stats-strip-detail">
-                    <div class="stats-strip-left">
-                        <span class="stats-item">
-                            Palavras: <strong id="total-words">0</strong>
-                            <span class="word-tier-badge hidden" id="word-tier-badge"></span>
-                            <span class="stats-muted" id="total-pages">(~0 págs.)</span>
-                        </span>
-                        <span class="stats-sep" aria-hidden="true">&bull;</span>
-                        <span class="stats-item">Capítulos: <strong id="total-chapters">0</strong></span>
-                    </div>
-                    <div class="stats-strip-right">
-                        <span class="stats-muted" id="reading-time-label">Leitura (250 ppm):</span>
-                        <button class="stats-time-btn" id="reading-time" type="button" aria-label="Ajustar palavras por minuto">0min</button>
-                        <div class="wpm-control hidden" id="wpm-control">
-                            <label for="wpm-input">PPM</label>
-                            <input type="number" id="wpm-input" min="100" max="1000" step="10" value="250">
-                            <button id="wpm-apply" class="btn-link" type="button">Aplicar</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="verdict-grid verdict-grid-2" id="detail-verdict-grid">
-                    <div class="verdict-card verdict-card-nonsup" id="detail-non-supporter-card">
-                        <div class="verdict-body">
-                            <div class="verdict-head">
-                                <div>
-                                    <span class="verdict-eyebrow">Se você é</span>
-                                    <h3 class="verdict-title">👤 Não Apoiador</h3>
-                                </div>
-                                <span class="verdict-pill" id="detail-nonsup-pill">✅ PODE ENVIAR</span>
-                            </div>
-                            <div class="slots-block">
-                                <div class="slots-meta">
-                                    <span>Sua cota diária (2 vagas)</span>
-                                    <strong id="detail-nonsup-slot-label">1 de 2 usadas</strong>
-                                </div>
-                                <div class="slots-grid slots-grid-2" id="detail-nonsup-slots"></div>
-                            </div>
-                            <p class="verdict-explain" id="detail-nonsup-explain"></p>
-                        </div>
-                        <div class="verdict-footer">
-                            <span>Regra: <strong class="word-tier-green">2 verdes</strong> (&le;135K) ou <strong class="word-tier-orange">1 laranja</strong> (&le;270K)</span>
-                        </div>
-                    </div>
-
-                    <div class="verdict-card verdict-card-supporter" id="detail-supporter-card">
-                        <div class="verdict-body">
-                            <div class="verdict-head">
-                                <div>
-                                    <span class="verdict-eyebrow verdict-eyebrow-accent">Se você é</span>
-                                    <h3 class="verdict-title">⭐ Apoiador</h3>
-                                </div>
-                                <span class="verdict-pill verdict-pill-green" id="detail-sup-pill">⭐ APOIADOR</span>
-                            </div>
-                            <div class="supporter-ticket-box">
-                                <div>
-                                    <span class="ticket-box-label">Consumo deste livro</span>
-                                    <div class="ticket-box-value" id="total-requests">0 pedidos</div>
-                                </div>
-                                <div class="ticket-chips" id="detail-sup-tickets"></div>
-                            </div>
-                            <div class="sup-tiers-grid" id="detail-sup-tiers"></div>
-                            <p class="verdict-explain" id="detail-sup-explain"></p>
-                        </div>
-                        <div class="verdict-footer">
-                            <span>Limites: <strong>Apoiador 8</strong> &middot; <strong>Super 10</strong> &middot; <strong>Super+ 16</strong> (270K/ped.)</span>
-                            <span class="verdict-mode-note hidden" id="detail-sup-mode-note"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="gauge-card" aria-label="Faixa de tamanho do livro">
-                    <div class="gauge-header">
-                        <span class="gauge-title">Onde este livro se encaixa na régua de limites</span>
-                        <span class="gauge-note" id="detail-gauge-note"></span>
-                    </div>
-                    <div class="gauge-track">
-                        <div class="gauge-seg gauge-seg-green"></div>
-                        <div class="gauge-seg gauge-seg-orange"></div>
-                        <div class="gauge-seg gauge-seg-red"></div>
-                        <div class="gauge-marker" id="detail-gauge-marker" style="left: 0%"></div>
-                    </div>
-                    <div class="gauge-scale">
-                        <span>0</span>
-                        <span>135K</span>
-                        <span>270K (1 ped.)</span>
-                        <span>540K+ (2+ ped.)</span>
-                    </div>
-                </div>
-
-                <div class="details-container">
-                    <div class="details-header">
-                        <h3>Detalhamento por capítulo</h3>
-                        <div class="toggle-group">
-                            <label class="toggle-label">
-                                <input type="checkbox" id="running-toggle">
-                                <span class="toggle-text">Totais acumulados</span>
-                            </label>
-                            <label class="toggle-label hidden" id="extras-toggle-wrapper">
-                                <input type="checkbox" id="extras-toggle">
-                                <span class="toggle-text">Incluir itens fora do sumário</span>
-                            </label>
-                            <button type="button" class="btn-link csv-btn" id="detail-csv-btn">Exportar CSV</button>
-                        </div>
-                    </div>
-                    <div class="table-wrapper">
-                        <table class="results-table">
-                            <thead>
-                                <tr>
-                                    <th>Capítulo</th>
-                                    <th class="text-right" id="count-header">Palavras</th>
-                                    <th class="text-right">% do total</th>
-                                </tr>
-                            </thead>
-                            <tbody id="results-body">
-                                <!-- Rows will be injected here -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <button id="reset-btn" class="btn-secondary">Analisar outro livro</button>
-            </section>
-
-            <section class="limits-section" id="limits-section" aria-label="Guia rápido das cores e limites">
-                <h3 class="limits-title">Guia rápido das cores (bata o olho e entenda)</h3>
-                <div class="guide-grid">
-                    <div class="guide-card guide-card-green">
-                        <div class="guide-card-head">
-                            <span class="guide-color-name word-tier-green">🟢 Verde</span>
-                            <span class="guide-range">até 135K</span>
-                        </div>
-                        <p class="guide-line"><strong>Não Apoiador:</strong> pode mandar até <strong class="word-tier-green">2 livros verdes</strong> (1 vaga cada).</p>
-                        <p class="guide-line guide-line-sup"><strong>Apoiador:</strong> 1 pedido.</p>
-                    </div>
-                    <div class="guide-card guide-card-orange">
-                        <div class="guide-card-head">
-                            <span class="guide-color-name word-tier-orange">🟠 Laranja</span>
-                            <span class="guide-range">135K a 270K</span>
-                        </div>
-                        <p class="guide-line"><strong>Não Apoiador:</strong> apenas <strong class="word-tier-orange">1 livro laranja</strong> (ocupa as 2 vagas · cota cheia).</p>
-                        <p class="guide-line guide-line-sup"><strong>Apoiador:</strong> 1 pedido.</p>
-                    </div>
-                    <div class="guide-card guide-card-red">
-                        <div class="guide-card-head">
-                            <span class="guide-color-name word-tier-red">🔴 Vermelho</span>
-                            <span class="guide-range">acima de 270K</span>
-                        </div>
-                        <p class="guide-line"><strong>Não Apoiador:</strong> <strong class="word-tier-red">não permitido</strong>.</p>
-                        <p class="guide-line guide-line-sup"><strong>Apoiador:</strong> 2+ pedidos (1 a cada 270K).</p>
-                    </div>
-                </div>
-                <div class="box-notice" role="note">
-                    <span class="box-notice-badge">Atenção — BOX / Coletâneas (Exclusivo para Apoiadores)</span>
-                    <p>O envio de arquivos <strong>BOX</strong> (vários livros dentro de um único <code>.epub</code>) é <strong>permitido apenas para apoiadores</strong>, e <strong>cada livro interno vale 1 pedido</strong>, independentemente do número total de palavras do BOX.</p>
-                </div>
-            </section>
-        </main>
-
-        <footer>
-            <p><strong>M Traduções</strong> &middot; Processamento 100% local no navegador. Baseado em <a href="https://github.com/pengowray/word-count-epub" target="_blank" rel="noopener noreferrer">word-count-epub</a> (MIT).</p>
-        </footer>
-    </div>
-
-    <div class="toast hidden" id="toast" role="status" aria-live="polite">
-        <div class="toast-title" id="toast-title"></div>
-        <pre class="toast-body hidden" id="toast-body"></pre>
-    </div>
-
-    <script src="script.js?v=16"></script>
+    <footer class="wrap site-footer">
+        <span>M Traduções</span>
+        <a href="https://github.com/pengowray/word-count-epub" target="_blank" rel="noopener noreferrer">Créditos da contagem EPUB</a>
+    </footer>
+    <p id="feedback" class="feedback" role="status" hidden></p>
 </body>
-
 </html>
