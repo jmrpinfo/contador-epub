@@ -10,9 +10,9 @@ const SMALL_BOOK_LIMIT = 135000;
 const WORD_LIMIT = 270000;
 const FREE_SLOTS = 2;
 const SUPPORTER_PLANS = [
-    { name: 'Apoiador', limit: 8 },
-    { name: 'Super Apoiador', limit: 10 },
-    { name: 'Super Apoiador+', limit: 16 }
+    { name: 'Apoiador', limit: 8, icon: '⭐' },
+    { name: 'Super Apoiador', limit: 10, icon: '🌟' },
+    { name: 'Super Apoiador+', limit: 16, icon: '👑' }
 ];
 const STATUS_ICONS = { neutral: '–', ok: '✓', full: '✓', warning: '!', over: '!' };
 const DEMOS = {
@@ -162,13 +162,13 @@ function renderFreeQuota({ used, state, title, message, tips = [], hideMeter }) 
 
 function renderSupporterPlans(requests, hasSelection) {
     $('request-total').textContent = units(requests, 'pedido', 'pedidos');
-    $('plan-list').innerHTML = SUPPORTER_PLANS.map(({ name, limit }) => {
+    $('plan-list').innerHTML = SUPPORTER_PLANS.map(({ name, limit, icon }) => {
         const { state, text } = getPlanStatus(requests, limit, hasSelection);
         const tickets = Array.from({ length: limit }, (_, index) =>
             `<span class="ticket${index < requests ? ' filled' : ''}"></span>`
         ).join('');
         return `<li class="plan-row" data-state="${state}">
-            <h3>${name}</h3>
+            <h3><span class="plan-icon" aria-hidden="true">${icon}</span><span>${name}</span></h3>
             <span class="plan-status"><span aria-hidden="true">${STATUS_ICONS[state]}</span> ${text}</span>
             <div class="plan-meter">
                 <div class="plan-tickets" aria-hidden="true">${tickets}${state === 'over' ? '<span class="ticket extra"></span>' : ''}</div>

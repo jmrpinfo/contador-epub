@@ -17,6 +17,7 @@
     --border: #526077;
     --green: #86e3ca;
     --green-dark: #193a36;
+    --supporter-ink: #ffcf8b;
     --ok: #8ee4ad;
     --warning: #ffb773;
     --full: #ffcf7e;
@@ -233,6 +234,8 @@ select { padding-right: 10px; max-width: 100%; }
 .quota-card { padding: 18px 20px; min-width: 0; }
 .quota-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 12px; margin-bottom: 13px; }
 .card h2 { font-size: 1.28rem; font-weight: 750; letter-spacing: -.025em; }
+#quota-title { color: #a8caff; }
+#supporter-title, .plan-row h3 { color: var(--supporter-ink); }
 .quota-limit { color: var(--muted); font-size: .93rem; font-weight: 650; }
 .free-card { display: flex; flex-direction: column; }
 .quota-result {
@@ -339,7 +342,8 @@ select { padding-right: 10px; max-width: 100%; }
 }
 .plan-row[data-state="ok"], .plan-row[data-state="full"] { --plan-color: var(--ok); }
 .plan-row[data-state="over"] { --plan-color: var(--over); --plan-bg: #2d222e; }
-.plan-row h3 { font-size: .99rem; line-height: 1.26; font-weight: 700; }
+.plan-row h3 { display: flex; align-items: baseline; gap: .38em; font-size: .99rem; line-height: 1.26; font-weight: 700; }
+.plan-icon { flex: none; font-size: .95em; }
 .plan-status { color: var(--plan-color); font-weight: 700; font-size: .89rem; text-align: right; }
 .plan-status > span { display: inline-block; min-width: 12px; text-align: center; }
 .plan-meter { display: flex; justify-content: space-between; align-items: center; gap: 10px; grid-column: 1 / -1; }
