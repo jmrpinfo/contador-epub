@@ -357,16 +357,9 @@ select { padding-right: 10px; max-width: 100%; }
 [data-tier="Vermelho"] { --tier-ink: var(--over); }
 .tier-label { display: inline-flex; align-items: center; gap: .45em; color: var(--tier-ink); font-weight: 700; }
 .tier-label::before { content: ""; flex: 0 0 .55em; height: .55em; background: currentColor; border-radius: 50%; }
-.book-details { margin: 0 0 8px 48px; }
-.book-details summary { min-height: 44px; display: list-item; padding-block: 9px; color: var(--green); font-weight: 650; }
-.details-body { background: #141c27; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-.detail-controls, .options-controls, .reading-form { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.options-controls, .reading-form { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .reading-form { gap: 8px; }
 .reading-form input { width: 84px; }
-.chapter-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.chapter-table th, .chapter-table td { border-bottom: 1px solid var(--line); padding: 8px 3px; text-align: right; overflow-wrap: anywhere; }
-.chapter-table th:first-child, .chapter-table td:first-child { text-align: left; width: 59%; }
-.chapter-table th:nth-child(2) { width: 24%; }
 .extra-options { border-top: 1px solid var(--line); margin: 0 22px; }
 .extra-options > summary { min-height: 49px; padding-block: 12px; color: var(--green); font-weight: 700; }
 .options-body { padding-block: 0 17px; }
@@ -466,7 +459,6 @@ progress { display: block; width: 100%; height: 18px; accent-color: var(--green)
     .book-count { display: contents; }
     .book-words { justify-self: end; font-weight: 700; text-align: right; }
     .book-units { grid-column: 2 / -1; justify-content: start; }
-    .book-details { margin-left: 0; }
     .extra-options { margin-inline: 14px; }
     .books-card .notice { margin-inline: 14px; }
     .rules-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }

@@ -301,7 +301,6 @@ function createBookList() {
             entry.selected = check.checked;
             refreshAfterSelection();
         });
-        if (!demoCase) item.append(createBookDetails(entry, item));
         updateBookStats(entry, item);
         return item;
     }));
@@ -318,65 +317,6 @@ function updateBookStats(entry, item) {
     item.querySelector('.book-tier').textContent = tier;
     item.querySelector('.book-slots').textContent = slots === null ? 'Só para apoiadores' : units(slots, 'vaga', 'vagas');
     item.querySelector('.book-requests').textContent = units(getRequests(words), 'pedido', 'pedidos');
-}
-
-function createBookDetails(entry, item) {
-    const details = document.createElement('details');
-    details.className = 'book-details';
-    details.innerHTML = `<summary>Ver capítulos<span class="sr-only"> de ${escapeHtml(bookName(entry))}</span></summary>
-        <div class="details-body">
-            <div class="detail-controls">
-                <label class="check-label"><input class="running" type="checkbox"> Mostrar totais acumulados</label>
-                <label class="check-label" ${entry.base.tocAvailable && entry.base.hasNonTocItems ? '' : 'hidden'}><input class="extras" type="checkbox"> Incluir trechos fora do sumário</label>
-                <button class="button button-outline button-small" type="button">Baixar capítulos em CSV</button>
-            </div>
-            <table class="chapter-table">
-                <thead><tr><th scope="col">Capítulo</th><th class="chapter-count" scope="col">Palavras</th><th scope="col">% do total</th></tr></thead>
-                <tbody></tbody>
-            </table>
-        </div>`;
-    const extras = details.querySelector('.extras');
-    const running = details.querySelector('.running');
-    extras.checked = entry.includeExtras;
-    running.checked = entry.running;
-    details.open = Boolean(entry.detailsOpen);
-    details.addEventListener('toggle', () => {
-        entry.detailsOpen = details.open;
-        if (details.open) renderChapters(details, entry);
-    });
-    running.addEventListener('change', () => {
-        entry.running = running.checked;
-        renderChapters(details, entry);
-    });
-    extras.addEventListener('change', () => {
-        entry.includeExtras = extras.checked;
-        updateCountSource(entry);
-        updateBookStats(entry, item);
-        renderChapters(details, entry);
-        updateSelection();
-    });
-    details.querySelector('button').addEventListener('click', () => exportChapters(entry));
-    if (details.open) renderChapters(details, entry);
-    return details;
-}
-
-function updateCountSource(entry) {
-    const source = entry.base;
-    entry.result = entry.includeExtras
-        ? { ...source, chapters: source.chaptersAll, totalWords: source.totalWordsAll }
-        : source;
-}
-
-function renderChapters(details, entry) {
-    const { chapters, totalWords } = entry.result;
-    let runningTotal = 0;
-    details.querySelector('.chapter-count').textContent = entry.running ? 'Acumulado' : 'Palavras';
-    details.querySelector('tbody').innerHTML = chapters.map(chapter => {
-        runningTotal += chapter.wordCount;
-        const count = entry.running ? runningTotal : chapter.wordCount;
-        const percentage = totalWords ? count / totalWords * 100 : 0;
-        return `<tr><td>${escapeHtml(chapter.title)}</td><td>${format(count)}</td><td>${percentage.toFixed(1).replace('.', ',')}%</td></tr>`;
-    }).join('') || '<tr><td colspan="3">Nenhum capítulo com texto foi encontrado.</td></tr>';
 }
 
 function updateFileNames() {
@@ -461,9 +401,10 @@ async function readFiles(files, append = false) {
             });
             const base = parser.results;
             const includeExtras = !base.tocAvailable || (base.uniqueTocEntries < 3 && base.spineItemCount >= 5);
-            const entry = { base, includeExtras, selected: true };
-            updateCountSource(entry);
-            next.push(entry);
+            const result = includeExtras
+                ? { ...base, chapters: base.chaptersAll, totalWords: base.totalWordsAll }
+                : base;
+            next.push({ base, result, selected: true });
         } catch (error) {
             next.push({ error, fileName: file.name });
         }
@@ -564,16 +505,6 @@ function exportList() {
     }
     rows.push(['Total', '', '', totalWords, totalRequests, totalChapters, Math.ceil(totalWords / wpm), '']);
     downloadCsv(demoCase ? 'exemplo-contagem-epub.csv' : 'contagem-epub.csv', rows);
-}
-
-function exportChapters(entry) {
-    const chapters = entry.base.chaptersAll;
-    const filename = bookName(entry).replace(/[<>:"/\\|?*]/g, '_');
-    downloadCsv(`${filename}.csv`, [
-        ['Capítulo', 'Palavras', 'No sumário'],
-        ...chapters.map(ch => [ch.title, ch.wordCount, ch.inToc ? 'Sim' : 'Não']),
-        ['Total', chapters.reduce((sum, ch) => sum + ch.wordCount, 0), '']
-    ]);
 }
 
 $('brand-home').addEventListener('click', goHome);

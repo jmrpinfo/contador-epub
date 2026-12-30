@@ -6,10 +6,10 @@ Acesse em: **https://jmrpinfo.github.io/contador-epub/**
 
 ## Recursos
 
-- Contagem total de palavras e detalhamento capítulo por capítulo.
-- Suporte a múltiplos arquivos EPUB com tabela comparativa e totais gerais.
+- Contagem de palavras por EPUB e total dos livros selecionados.
+- Análise de vários EPUBs com seleção de livros e identificação de repetidos.
 - Estimativa de tempo de leitura com velocidade ajustável (palavras por minuto / PPM).
-- Opção de exibir totais acumulados e itens fora do sumário (TOC).
+- Conferência das cotas de envio para não apoiadores e para os três níveis de apoiador.
 - Exportação dos resultados em CSV.
 - Detecção de arquivos protegidos por DRM.
 - Processamento 100% local no navegador (privacidade total).
