@@ -381,7 +381,7 @@ select { padding-right: 10px; max-width: 100%; }
 .book-count { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
 .book-units { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 5px; font-size: .85rem; font-weight: 550; }
 .book-slots::before, .book-requests::before { content: "·"; margin-right: 5px; color: var(--muted); }
-.book-slots { color: var(--tier-ink); }
+.book-words, .book-slots, .quota-tier { color: var(--tier-ink); }
 [data-tier="Verde"] { --tier-ink: var(--ok); }
 [data-tier="Laranja"] { --tier-ink: var(--warning); }
 [data-tier="Vermelho"] { --tier-ink: var(--over); }

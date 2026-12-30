@@ -116,8 +116,9 @@ function getPlanStatus(requests, limit, hasSelection) {
 function renderFreeQuota({ used, state, title, message, hideMeter }) {
     $('quota-result').dataset.state = state;
     $('status-icon').textContent = STATUS_ICONS[state];
-    $('quota-status').textContent = title;
-    $('quota-message').textContent = message;
+    for (const [id, text] of [['quota-status', title], ['quota-message', message]]) {
+        $(id).innerHTML = escapeHtml(text).replace(/\blaranja\b/gi, '<strong class="quota-tier" data-tier="Laranja">$&</strong>');
+    }
     $('quota-graphic').hidden = Boolean(hideMeter);
     $('meter-count').textContent = hideMeter ? '' : `${format(used)} de ${FREE_SLOTS}`;
     $('meter-over').hidden = Boolean(hideMeter) || used <= FREE_SLOTS;
@@ -283,7 +284,7 @@ function updateBookStats(entry, item) {
     const slots = getSlots(words);
     const tier = slots === null ? 'Vermelho' : slots === FREE_SLOTS ? 'Laranja' : 'Verde';
     item.querySelector('.book-words').textContent = units(words, 'palavra', 'palavras');
-    item.querySelector('.book-units').dataset.tier = tier;
+    item.querySelector('.book-count').dataset.tier = tier;
     item.querySelector('.book-tier').textContent = tier;
     item.querySelector('.book-slots').textContent = slots === null ? 'Só para apoiadores' : units(slots, 'vaga', 'vagas');
     item.querySelector('.book-requests').textContent = units(getRequests(words), 'pedido', 'pedidos');
